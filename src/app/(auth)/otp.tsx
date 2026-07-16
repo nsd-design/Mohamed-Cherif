@@ -1,0 +1,92 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import React, { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { OtpInput } from '@/components/OtpInput';
+import { PrimaryButton } from '@/components/PrimaryButton';
+import { useSecureScreen } from '@/hooks/useSecureScreen';
+import { fr } from '@/i18n';
+import { verifyOtp } from '@/services/auth/session';
+import { useTheme } from '@/theme';
+
+const CODE_LENGTH = 4;
+
+export default function OtpScreen() {
+  const { colors, typography, fontFamily, spacing, scheme } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { numero } = useLocalSearchParams<{ numero?: string }>();
+  const [code, setCode] = useState('');
+  const [restant, setRestant] = useState(42);
+
+  // Écran sensible : blocage capture d'écran (CLAUDE.md §8).
+  useSecureScreen();
+
+  useEffect(() => {
+    if (restant <= 0) return;
+    const id = setTimeout(() => setRestant((r) => r - 1), 1000);
+    return () => clearTimeout(id);
+  }, [restant]);
+
+  const numeroComplet = `${fr.auth.dialCode} ${numero ?? ''}`.trim();
+  const minutes = Math.floor(restant / 60).toString().padStart(2, '0');
+  const secondes = (restant % 60).toString().padStart(2, '0');
+
+  const verifier = async () => {
+    // Ne jamais journaliser le code OTP (CLAUDE.md §8).
+    await verifyOtp(numeroComplet, code);
+    router.replace('/(app)/prayers');
+  };
+
+  return (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: colors.bg,
+        paddingTop: insets.top + spacing.lg,
+        paddingBottom: insets.bottom + spacing.md,
+        paddingHorizontal: spacing.xl - 4,
+      }}
+    >
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+
+      <ScreenHeader onBack={() => router.back()} />
+
+      <View style={{ marginTop: spacing.xl - 6 }}>
+        <Text style={[typography.screenTitle, { color: colors.text }]}>{fr.auth.otpTitle}</Text>
+        <Text style={{ fontSize: 14, fontFamily: fontFamily.semibold, color: colors.textMuted, marginTop: spacing.sm, lineHeight: 21 }}>
+          {fr.auth.otpSubtitlePrefix}
+          <Text style={{ fontFamily: fontFamily.bold, color: colors.text }}>{numeroComplet}</Text>
+        </Text>
+      </View>
+
+      <View style={{ marginTop: spacing.xl - 4 }}>
+        <OtpInput length={CODE_LENGTH} value={code} onChange={setCode} />
+      </View>
+
+      <Text style={{ textAlign: 'center', fontSize: 13, fontFamily: fontFamily.semibold, color: colors.textMuted, marginTop: spacing.lg + 4 }}>
+        {fr.auth.resendPrefix}
+        <Text style={{ fontFamily: fontFamily.extrabold, color: colors.primary }}>{`${minutes}:${secondes}`}</Text>
+      </Text>
+
+      <View style={{ marginTop: spacing.lg + 4 }}>
+        <PrimaryButton label={fr.auth.verify} onPress={verifier} disabled={code.length < CODE_LENGTH} />
+      </View>
+
+      <View style={{ marginTop: 'auto', alignItems: 'center' }}>
+        <Text style={{ fontSize: 13, fontFamily: fontFamily.semibold, color: colors.textMuted }}>
+          {fr.auth.wrongNumber}{' '}
+          <Text
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            style={{ color: colors.primary, fontFamily: fontFamily.bold }}
+          >
+            {fr.auth.edit}
+          </Text>
+        </Text>
+      </View>
+    </View>
+  );
+}

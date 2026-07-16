@@ -1,0 +1,121 @@
+import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import React, { useState } from 'react';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Avatar } from '@/components/Avatar';
+import { ChevronDown } from '@/components/Icon';
+import { PrimaryButton } from '@/components/PrimaryButton';
+import { fr } from '@/i18n';
+import { requestOtp } from '@/services/auth/session';
+import { useTheme } from '@/theme';
+
+export default function ConnexionScreen() {
+  const { colors, radii, typography, fontFamily, spacing, scheme } = useTheme();
+  const insets = useSafeAreaInsets();
+  const [numero, setNumero] = useState('');
+
+  const numeroComplet = `${fr.auth.dialCode} ${numero}`;
+
+  const envoyer = async () => {
+    await requestOtp(numeroComplet);
+    router.push({ pathname: '/(auth)/otp', params: { numero } });
+  };
+
+  return (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: colors.bg,
+        paddingTop: insets.top + spacing.lg,
+        paddingBottom: insets.bottom + spacing.md,
+        paddingHorizontal: spacing.xl - 4,
+      }}
+    >
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+
+      <View style={{ alignItems: 'center', marginTop: spacing.lg }}>
+        <Avatar size={96} border={3} />
+        <Text style={[typography.screenTitle, { color: colors.text, marginTop: spacing.md + 2 }]}>
+          {fr.auth.brandName}
+        </Text>
+        <Text
+          style={{
+            fontSize: 14,
+            fontFamily: fontFamily.semibold,
+            color: colors.textMuted,
+            marginTop: spacing.xs + 2,
+            textAlign: 'center',
+            maxWidth: 260,
+          }}
+        >
+          {fr.auth.tagline}
+        </Text>
+      </View>
+
+      <View style={{ marginTop: spacing.xl - 2 }}>
+        <Text style={{ fontSize: 13, fontFamily: fontFamily.bold, color: colors.text, marginBottom: spacing.sm }}>
+          {fr.auth.phoneLabel}
+        </Text>
+        <View style={{ flexDirection: 'row', gap: spacing.s10 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Indicatif pays ${fr.auth.dialCode}`}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              backgroundColor: colors.surface,
+              borderWidth: 1,
+              borderColor: colors.border,
+              borderRadius: radii.field,
+              paddingVertical: spacing.s14,
+              paddingHorizontal: spacing.s12,
+            }}
+          >
+            <Text style={{ fontSize: 15, fontFamily: fontFamily.bold, color: colors.text }}>
+              {fr.auth.dialCode}
+            </Text>
+            <ChevronDown size={12} color={colors.textMuted} />
+          </Pressable>
+
+          <TextInput
+            value={numero}
+            onChangeText={(t) => setNumero(t.replace(/[^\d ]/g, ''))}
+            keyboardType="phone-pad"
+            placeholder={fr.auth.phonePlaceholder}
+            placeholderTextColor={colors.textFaint}
+            accessibilityLabel={fr.auth.phoneLabel}
+            style={{
+              flex: 1,
+              backgroundColor: colors.surface,
+              borderWidth: 1.5,
+              borderColor: colors.primary,
+              borderRadius: radii.field,
+              paddingVertical: spacing.s14,
+              paddingHorizontal: spacing.s14,
+              fontSize: 15,
+              fontFamily: fontFamily.semibold,
+              color: colors.text,
+            }}
+          />
+        </View>
+        <Text style={{ fontSize: 12, fontFamily: fontFamily.semibold, color: colors.textMuted, marginTop: spacing.s10 }}>
+          {fr.auth.smsHint}
+        </Text>
+
+        <View style={{ marginTop: spacing.lg + 4 }}>
+          <PrimaryButton label={fr.auth.receiveCode} onPress={envoyer} disabled={numero.trim().length < 6} />
+        </View>
+      </View>
+
+      <View style={{ marginTop: 'auto', alignItems: 'center' }}>
+        <Text style={{ fontSize: 13, fontFamily: fontFamily.semibold, color: colors.textMuted, textAlign: 'center' }}>
+          {fr.auth.firstVisit}{' '}
+          <Text style={{ color: colors.primary, fontFamily: fontFamily.bold }}>{fr.auth.accountAutoCreated}</Text>
+        </Text>
+      </View>
+    </View>
+  );
+}
