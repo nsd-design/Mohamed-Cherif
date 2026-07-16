@@ -1,6 +1,6 @@
 /**
  * Formatage FR (DESIGN-SYSTEM.md §5) :
- *  - montants : « 2 500 FCFA » (espace insécable étroit comme séparateur de milliers)
+ *  - montants : « 10 000 GNF » (espace insécable étroit comme séparateur de milliers)
  *  - dates    : « 12 juin 2026 »
  *  - durées   : « 58 min », « 1 h 12 »
  */
@@ -8,11 +8,11 @@
 // Espace insécable étroit (U+202F) — jamais un espace ordinaire dans les montants.
 const NNBSP = ' ';
 
-export function formatFCFA(montant: number): string {
+export function formatGNF(montant: number): string {
   const groupes = Math.round(montant)
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, NNBSP);
-  return `${groupes}${NNBSP}FCFA`;
+  return `${groupes}${NNBSP}GNF`;
 }
 
 const MOIS = [

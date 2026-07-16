@@ -21,18 +21,18 @@ Application mobile **payante** de lecture audio des prêches enregistrés du Che
 
 ## 3. Stack technique
 
-| Domaine | Choix |
-|---|---|
-| Framework | **React Native** + **TypeScript** (strict) |
-| Navigation | **React Navigation** (stack racine `Auth` / `App`) |
-| Audio | Service unique via **react-native-track-player** (arrière-plan, écran verrouillé, reprise de position) |
-| DRM | **DoveRunner / PallyCon React Native SDK** (`pallycon-react-native-sdk`) — Widevine + FairPlay, offline |
-| État | React Query (données serveur) + store léger (Zustand) pour l'UI/lecteur |
-| Polices | **Manrope** via `@expo-google-fonts/manrope` |
-| Notifications | **Firebase Cloud Messaging** (alerte « nouveau prêche ») |
-| Backend (API) | **Java + Spring Boot** + **PostgreSQL** (repo séparé) |
-| Paiement | **CinetPay** (Orange Money, MTN MoMo, carte) — init côté app, confirmation par webhook serveur |
-| Durcissement | Play Integrity / App Attest, blocage capture d'écran, épinglage TLS, obfuscation |
+| Domaine       | Choix                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------- |
+| Framework     | **React Native** + **TypeScript** (strict)                                                              |
+| Navigation    | **React Navigation** (stack racine `Auth` / `App`)                                                      |
+| Audio         | Service unique via **react-native-track-player** (arrière-plan, écran verrouillé, reprise de position)  |
+| DRM           | **DoveRunner / PallyCon React Native SDK** (`pallycon-react-native-sdk`) — Widevine + FairPlay, offline |
+| État          | React Query (données serveur) + store léger (Zustand) pour l'UI/lecteur                                 |
+| Polices       | **Manrope** via `@expo-google-fonts/manrope`                                                            |
+| Notifications | **Firebase Cloud Messaging** (alerte « nouveau prêche »)                                                |
+| Backend (API) | **Java + Spring Boot** + **PostgreSQL** (repo séparé)                                                   |
+| Paiement      | **CinetPay** (Orange Money, MTN MoMo, carte) — init côté app, confirmation par webhook serveur          |
+| Durcissement  | Play Integrity / App Attest, blocage capture d'écran, épinglage TLS, obfuscation                        |
 
 > Décision Expo vs bare : le SDK DRM et le durcissement exigent du code natif. Utiliser un **Expo config plugin / dev client** ou un projet **bare**. Ne pas rester sur Expo Go.
 
@@ -56,7 +56,7 @@ src/
     api/              # client HTTP vers l'API Spring Boot
     payment/          # intégration CinetPay
     auth/             # OTP, tokens, device binding
-  i18n/               # chaînes FR, formatage FCFA / dates
+  i18n/               # chaînes FR, formatage GNF / dates
   utils/
 ```
 
@@ -70,14 +70,14 @@ src/
 - **Ne jamais introduire de nouvelle couleur** : tout dérive des tokens du design system.
 - Cibles tactiles **≥ 44×44 px** partout (hitSlop si le visuel est plus petit).
 - États vides/chargement : **squelettes gris animés**, jamais de spinner plein écran.
-- Montants : `2 500 FCFA` (espace insécable). Dates FR : `12 juin 2026`. Durées : `58 min`, `1 h 12`.
+- Montants : `10 000 GNF` (espace insécable). Dates FR : `12 juin 2026`. Durées : `58 min`, `1 h 12`.
 
 ## 6. Écrans & navigation
 
 1. **Connexion** — téléphone (indicatif **+224** par défaut) → **OTP 4 chiffres**. Compte créé automatiquement au premier code validé (pas d'écran d'inscription).
 2. **Liste des prêches** (accueil) — tri **chronologique décroissant**, recherche, filtres **Tous / Favoris / Téléchargés**, **mini-lecteur persistant**.
 3. **Lecture** — modale plein écran (transition montante). Pas de shuffle/repeat → remplacés par **±15 s** et **vitesse (1×, 1.25×, 1.5×, 2×)**.
-4. **Abonnement / paiement** — plans **Mensuel 2 500 FCFA** / **Annuel 25 000 FCFA** (annuel présélectionné, badge « 2 mois offerts »). Moyens : Orange Money, MTN MoMo, carte. CTA « Payer {montant} ».
+4. **Abonnement / paiement** — plans **Mensuel 10 000 GNF** / **Annuel 100 000 GNF** (annuel présélectionné, badge « 2 mois offerts »). Moyens : Orange Money, MTN MoMo, carte. CTA « Payer {montant} ».
 5. **Profil** — carte abonnement, Téléchargements, Favoris, Thème, Aide et contact ; « Se déconnecter » en `danger`, isolé en bas.
 
 Navigation : stack racine `Auth` / `App` ; `App` = tabs ou stack (Prêches, Profil) + modale Lecture + stack Abonnement.
@@ -116,6 +116,7 @@ npm run web        # expo start --web
 npm run lint       # expo lint (ESLint)
 npm run reset-project  # move src/ + scripts/ to example/ and scaffold a blank app — destructive
 ```
+
 ```
 
 ## 10. À faire / À éviter
@@ -135,3 +136,4 @@ Les skills sont livrées dans le dossier `skills/` (à copier dans `.claude/skil
 - **payment-mobile-money** — flux d'achat CinetPay (Orange Money / MTN MoMo / carte) et activation des droits.
 - **auth-otp** — authentification téléphone +224 / OTP, tokens sécurisés, device binding.
 - **release-hardening** — build, durcissement et soumission aux stores.
+```

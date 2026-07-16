@@ -8,9 +8,9 @@ description: Implémente le flux d'achat d'abonnement de l'app Mohamed Chérif v
 Vendre l'abonnement qui débloque le catalogue au-delà des 10 prêches gratuits.
 
 ## Plans & écran
-- **Mensuel : 2 500 FCFA** · **Annuel : 25 000 FCFA** (annuel **présélectionné**, badge « 2 mois offerts »).
+- **Mensuel : 10 000 GNF** · **Annuel : 100 000 GNF** (annuel **présélectionné**, badge « 2 mois offerts »).
 - Moyens : **Orange Money** (`#FF7900`), **MTN Mobile Money** (`#FFCC00`), **carte bancaire** (`#17201B`).
-- CTA « **Payer {montant}** » (montant formaté `25 000 FCFA`, espace insécable).
+- CTA « **Payer {montant}** » (montant formaté `100 000 GNF`, espace insécable).
 - UI conforme au design system (cartes de plan radius 18, sélection bordure 1.5 px `primary` ; lignes moyens de paiement radius 16 + radio).
 
 ## Règle de sécurité fondamentale

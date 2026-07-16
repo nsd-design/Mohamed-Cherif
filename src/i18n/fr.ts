@@ -58,7 +58,7 @@ export const fr = {
     perMonth: '/ mois',
     yearly: 'Annuel',
     yearlyBadge: '2 mois offerts',
-    yearlyNote: 'Soit 2 083 FCFA / mois',
+    yearlyNote: 'Soit 8 333 GNF / mois',
     perYear: '/ an',
     paymentMethod: 'Moyen de paiement',
     orangeMoney: 'Orange Money',

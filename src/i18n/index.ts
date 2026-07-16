@@ -1,2 +1,2 @@
 export { fr, type FrStrings } from './fr';
-export { formatFCFA, formatDate, formatDuree } from './format';
+export { formatGNF, formatDate, formatDuree } from './format';
