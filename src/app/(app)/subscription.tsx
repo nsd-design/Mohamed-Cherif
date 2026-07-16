@@ -8,12 +8,12 @@ import { PaymentMethodRow } from '@/components/PaymentMethodRow';
 import { PlanCard } from '@/components/PlanCard';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { formatFCFA, fr } from '@/i18n';
+import { formatGNF, fr } from '@/i18n';
 import { payment } from '@/services/payment/cinetpay';
 import { useTheme } from '@/theme';
 import type { MoyenPaiement, PlanType } from '@/types';
 
-const PRIX: Record<PlanType, number> = { mensuel: 2500, annuel: 25000 };
+const PRIX: Record<PlanType, number> = { mensuel: 10000, annuel: 100000 };
 
 export default function SubscriptionScreen() {
   const { colors, fontFamily, spacing, scheme } = useTheme();
@@ -49,7 +49,7 @@ export default function SubscriptionScreen() {
           <PlanCard
             titre={fr.subscription.monthly}
             note={fr.subscription.monthlyNote}
-            prix={formatFCFA(PRIX.mensuel)}
+            prix={formatGNF(PRIX.mensuel)}
             periode={fr.subscription.perMonth}
             selected={plan === 'mensuel'}
             onPress={() => setPlan('mensuel')}
@@ -57,7 +57,7 @@ export default function SubscriptionScreen() {
           <PlanCard
             titre={fr.subscription.yearly}
             note={fr.subscription.yearlyNote}
-            prix={formatFCFA(PRIX.annuel)}
+            prix={formatGNF(PRIX.annuel)}
             periode={fr.subscription.perYear}
             badge={fr.subscription.yearlyBadge}
             selected={plan === 'annuel'}
@@ -92,7 +92,7 @@ export default function SubscriptionScreen() {
       </ScrollView>
 
       <View style={{ paddingHorizontal: spacing.screen, paddingBottom: insets.bottom + spacing.md }}>
-        <PrimaryButton label={`${fr.subscription.payPrefix}${formatFCFA(montant)}`} onPress={payer} />
+        <PrimaryButton label={`${fr.subscription.payPrefix}${formatGNF(montant)}`} onPress={payer} />
         <Text style={{ textAlign: 'center', fontSize: 12, fontFamily: fontFamily.semibold, color: colors.textMuted, marginTop: spacing.s10 }}>
           {fr.subscription.securedNote}
         </Text>

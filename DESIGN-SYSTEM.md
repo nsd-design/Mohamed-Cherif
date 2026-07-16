@@ -96,7 +96,7 @@ Fond `primary`, texte blanc, radius 18, cercle décoratif `rgba(255,255,255,0.08
 1. **Connexion** — logo/photo circulaire bordée `primary`, téléphone (indicatif +224 par défaut, sélecteur pays) → OTP 4 chiffres. Le compte est créé automatiquement au premier code validé (pas d'écran d'inscription séparé).
 2. **Liste des prêches** (accueil) — tri **chronologique décroissant**, recherche, filtres Tous / Favoris / Téléchargés, mini-lecteur persistant.
 3. **Lecture** — modale plein écran au-dessus de la liste.
-4. **Abonnement / paiement** — plans Mensuel **2 500 FCFA** et Annuel **25 000 FCFA** (annuel présélectionné, badge « 2 mois offerts »), moyens : Orange Money, MTN Mobile Money, carte bancaire. CTA « Payer {montant} ».
+4. **Abonnement / paiement** — plans Mensuel **10 000 GNF** et Annuel **100 000 GNF** (annuel présélectionné, badge « 2 mois offerts »), moyens : Orange Money, MTN Mobile Money, carte bancaire. CTA « Payer {montant} ».
 5. **Profil** — avatar initiales sur fond `primary`, carte abonnement, lignes : Téléchargements, Favoris, Thème, Aide et contact ; « Se déconnecter » en `danger`, isolé en bas.
 
 Stack conseillé : React Navigation — stack racine `Auth` / `App` ; `App` = tabs ou stack simple (Prêches, Profil) + modale Lecture + stack Abonnement.
@@ -108,6 +108,6 @@ Stack conseillé : React Navigation — stack racine `Auth` / `App` ; `App` = ta
 - La photo du Cheick est l'unique visuel : pochette du lecteur, vignettes, avatar de marque. Prévoir une version recadrée carrée haute qualité ; ne jamais l'étirer.
 - États vides et chargement : squelettes gris `border` animés, jamais de spinner plein écran.
 - Textes : pas de MAJUSCULES sauf micro-labels (badges, sections) avec letter-spacing 0.04em.
-- Montants toujours formatés `2 500 FCFA` (espace insécable comme séparateur de milliers).
+- Montants toujours formatés `10 000 GNF` (espace insécable comme séparateur de milliers).
 - Dates en français : `12 juin 2026` ; durées : `58 min`, `1 h 12`.
 - Ne jamais introduire de nouvelle couleur : tout dérive des tokens §2.
