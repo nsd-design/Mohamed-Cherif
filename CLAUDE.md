@@ -11,30 +11,30 @@ Application mobile **payante** de lecture audio des prêches enregistrés du Che
 
 ## 2. Contraintes non négociables
 
-- **Contenu chiffré de bout en bout.** Aucune version en clair ne doit être écrite sur le disque du téléphone. Les clés de déchiffrement ne transitent jamais par le code JS/TS.
-- **Protection = DRM matériel** (Widevine sur Android, FairPlay sur iOS) via le SDK **DoveRunner / PallyCon React Native**. Ne **jamais** chiffrer en AES « maison » avec une clé embarquée dans l'app.
-- **Expiration = licence DRM hors-ligne à durée limitée (1 an).** À l'échéance, le CDM du téléphone bloque la lecture de lui-même ; le renouvellement de l'abonnement réémet une licence. Les fichiers déjà téléchargés ne sont pas re-téléchargés.
-- **Le serveur est la source de vérité des droits.** L'app applique les licences DRM, mais c'est le back-end qui décide qui a droit à quoi et pour combien de temps. Jamais de déblocage décidé côté app seul.
-- **Modèle freemium :** 10 prêches accessibles gratuitement au téléchargement ; le reste débloqué par une licence payante valable **1 an**.
+- **Contenu chiffré (Voie B — HLS AES-128).** Le contenu est chiffré ; aucune version en clair n'est écrite sur le disque. La clé AES-128 est **délivrée par le backend** (gated) et n'est **jamais embarquée dans l'app** ni publiée dans le manifeste. La clé mise en cache pour le hors-ligne est stockée **chiffrée par une clé liée à l'appareil** (Keystore/Keychain), jamais en clair.
+- **Pas de clé statique dans le bundle.** Ne jamais chiffrer avec une clé « en dur » dans l'app. La clé vient du serveur, par session, via un chargeur de clé natif (HTTPS + jeton).
+- **Expiration = revalidation en ligne.** Pour le premium, l'app doit revalider auprès du serveur avant échéance ; si l'abonnement est expiré, le serveur **ne re-délivre pas** la clé → lecture bloquée. Au renouvellement, la clé est ré-autorisée **sans re-télécharger** le contenu. Ne pas se fier à l'horloge locale.
+- **Le serveur est la source de vérité des droits.** L'app applique ; le back-end décide qui a droit à quoi et pour combien de temps. Jamais de déblocage décidé côté app seul.
+- **Modèle freemium :** 10 prêches accessibles gratuitement au téléchargement ; le reste débloqué par un abonnement payant valable **1 an**.
 - **Téléchargement hors-ligne = fonctionnalité premium** (liée à un abonnement actif).
 - **Interface 100 % en français.** Ton sobre, respectueux, sans emoji.
 
 ## 3. Stack technique
 
-| Domaine       | Choix                                                                                                   |
-| ------------- | ------------------------------------------------------------------------------------------------------- |
-| Framework     | **React Native** + **TypeScript** (strict)                                                              |
-| Navigation    | **React Navigation** (stack racine `Auth` / `App`)                                                      |
-| Audio         | Service unique via **react-native-track-player** (arrière-plan, écran verrouillé, reprise de position)  |
-| DRM           | **DoveRunner / PallyCon React Native SDK** (`pallycon-react-native-sdk`) — Widevine + FairPlay, offline |
-| État          | React Query (données serveur) + store léger (Zustand) pour l'UI/lecteur                                 |
-| Polices       | **Manrope** via `@expo-google-fonts/manrope`                                                            |
-| Notifications | **Firebase Cloud Messaging** (alerte « nouveau prêche »)                                                |
-| Backend (API) | **Java + Spring Boot** + **PostgreSQL** (repo séparé)                                                   |
-| Paiement      | **CinetPay** (Orange Money, MTN MoMo, carte) — init côté app, confirmation par webhook serveur          |
-| Durcissement  | Play Integrity / App Attest, blocage capture d'écran, épinglage TLS, obfuscation                        |
+| Domaine | Choix |
+|---|---|
+| Framework | **React Native** + **TypeScript** (strict) |
+| Navigation | **React Navigation** (stack racine `Auth` / `App`) |
+| Audio | Service unique via **react-native-track-player** (arrière-plan, écran verrouillé, reprise de position) |
+| Protection (Voie B) | Lecture **HLS AES-128** via **react-native-video** (+ module natif de chargement de clé & cache hors-ligne). Clé délivrée par le backend, jamais publiée dans le manifeste. Abstraction pour brancher un DRM matériel (Axinom) plus tard |
+| État | React Query (données serveur) + store léger (Zustand) pour l'UI/lecteur |
+| Polices | **Manrope** via `@expo-google-fonts/manrope` |
+| Notifications | **Firebase Cloud Messaging** (alerte « nouveau prêche ») |
+| Backend (API) | **Java + Spring Boot** + **PostgreSQL** (repo séparé) |
+| Paiement | **Djomy** (Orange Money, MTN MoMo, Y Money, carte) — init côté app, confirmation par webhook serveur |
+| Durcissement | Play Integrity / App Attest, blocage capture d'écran, épinglage TLS, obfuscation |
 
-> Décision Expo vs bare : le SDK DRM et le durcissement exigent du code natif. Utiliser un **Expo config plugin / dev client** ou un projet **bare**. Ne pas rester sur Expo Go.
+> Décision Expo vs bare : le chargement de clé personnalisé, le stockage sécurisé et le durcissement exigent du code natif. Utiliser un **Expo config plugin / dev client** ou un projet **bare**. Ne pas rester sur Expo Go.
 
 ## 4. Structure du repo (cible)
 
@@ -52,9 +52,9 @@ src/
   theme/              # tokens (couleurs clair/sombre, typo, rayons, espacement), ThemeProvider
   services/
     audio/            # service track-player unique
-    drm/              # wrapper DoveRunner/PallyCon (download, licence, expiration)
+    content/          # lecture HLS AES-128 : récupération de clé (gated), cache chiffré hors-ligne, revalidation
     api/              # client HTTP vers l'API Spring Boot
-    payment/          # intégration CinetPay
+    payment/          # intégration Djomy
     auth/             # OTP, tokens, device binding
   i18n/               # chaînes FR, formatage GNF / dates
   utils/
@@ -77,14 +77,14 @@ src/
 1. **Connexion** — téléphone (indicatif **+224** par défaut) → **OTP 4 chiffres**. Compte créé automatiquement au premier code validé (pas d'écran d'inscription).
 2. **Liste des prêches** (accueil) — tri **chronologique décroissant**, recherche, filtres **Tous / Favoris / Téléchargés**, **mini-lecteur persistant**.
 3. **Lecture** — modale plein écran (transition montante). Pas de shuffle/repeat → remplacés par **±15 s** et **vitesse (1×, 1.25×, 1.5×, 2×)**.
-4. **Abonnement / paiement** — plans **Mensuel 10 000 GNF** / **Annuel 100 000 GNF** (annuel présélectionné, badge « 2 mois offerts »). Moyens : Orange Money, MTN MoMo, carte. CTA « Payer {montant} ».
+4. **Abonnement / paiement** — plans **Mensuel 10 000 GNF** / **Annuel 100 000 GNF** (annuel présélectionné, badge « 2 mois offerts »). Via **Djomy** ; moyens : Orange Money, MTN MoMo, Y Money, carte. CTA « Payer {montant} ».
 5. **Profil** — carte abonnement, Téléchargements, Favoris, Thème, Aide et contact ; « Se déconnecter » en `danger`, isolé en bas.
 
 Navigation : stack racine `Auth` / `App` ; `App` = tabs ou stack (Prêches, Profil) + modale Lecture + stack Abonnement.
 
 ## 7. Conventions de code
 
-- **TypeScript strict**, pas de `any` implicite. Types partagés des entités (Prêche, Licence, Abonnement) dans `src/types`.
+- **TypeScript strict**, pas de `any` implicite. Types partagés des entités (Prêche, Abonnement, KeyGrant) dans `src/types`.
 - Composants **fonctionnels + hooks**. Un composant par fichier, nommé en PascalCase.
 - **Aucune valeur de style en dur** : couleurs, espacements, rayons, tailles de police viennent **toujours** de `theme/`. Un lint doit interdire les hex bruts hors `theme/`.
 - Toute chaîne visible passe par `i18n/` (FR). Aucun texte codé en dur dans les écrans.
@@ -93,13 +93,13 @@ Navigation : stack racine `Auth` / `App` ; `App` = tabs ou stack (Prêches, Prof
 
 ## 8. Règles de sécurité (critiques)
 
-- **Ne jamais logger** de token, de licence, de code OTP ni d'URL signée.
-- **Ne jamais stocker** le contenu audio déchiffré ; la lecture se fait à la volée par le CDM.
-- **Ne jamais faire confiance à l'horloge locale** pour l'expiration : la validité est vérifiée côté serveur ; gérer l'événement `detectedDeviceTimeModifiedError` du SDK DRM.
-- Jetons dans le **keystore sécurisé** (Keychain iOS / Keystore Android), jamais dans AsyncStorage en clair.
+- **Ne jamais logger** de token, de clé de contenu, de code OTP ni d'URL signée.
+- **Ne jamais stocker le contenu déchiffré** ni la clé AES en clair ; la clé cachée pour le hors-ligne est chiffrée par une clé liée à l'appareil (Keystore/Keychain).
+- **Ne jamais faire confiance à l'horloge locale** pour l'expiration : la validité vient de la **revalidation en ligne** côté serveur (pas de re-délivrance de clé si abonnement expiré).
+- Jetons et clés dans le **keystore sécurisé** (Keychain iOS / Keystore Android), jamais dans AsyncStorage en clair.
 - **Blocage capture d'écran** sur les écrans de lecture (FLAG_SECURE Android / masquage iOS).
-- **Épinglage TLS** vers l'API et le serveur de licences. **Détection root/jailbreak** au démarrage.
-- Activation d'une licence **uniquement** après confirmation serveur (webhook CinetPay vérifié), jamais sur un simple retour applicatif.
+- **Épinglage TLS** vers l'API (dont l'endpoint de clé de contenu). **Détection root/jailbreak** au démarrage.
+- Activation d'un abonnement / déblocage **uniquement** après confirmation serveur (webhook **Djomy** vérifié), jamais sur un simple retour applicatif.
 
 ## 9. Commandes
 
@@ -107,16 +107,17 @@ Navigation : stack racine `Auth` / `App` ; `App` = tabs ou stack (Prêches, Prof
 # Installation
 npm install && cd ios && pod install && cd ..
 
-## Commands
+# Développement
+# yarn ios           # simulateur iOS
+# yarn android       # émulateur / device Android
+# yarn start         # Metro
 
-npm run start      # expo start (Metro dev server; choose platform interactively)
-npm run ios        # expo start --ios
-npm run android    # expo start --android
-npm run web        # expo start --web
-npm run lint       # expo lint (ESLint)
-npm run reset-project  # move src/ + scripts/ to example/ and scaffold a blank app — destructive
-```
+# # Qualité
+# yarn lint          # ESLint (dont règle anti-couleur-en-dur)
+# yarn typecheck     # tsc --noEmit
+# yarn test          # Jest + React Native Testing Library
 
+# Build de release → voir la skill "release-hardening"
 ```
 
 ## 10. À faire / À éviter
@@ -132,8 +133,7 @@ Les skills sont livrées dans le dossier `skills/` (à copier dans `.claude/skil
 - **design-system** — appliquer correctement tokens, thèmes clair/sombre, typo Manrope et composants.
 - **new-screen** — scaffolder un nouvel écran conforme (navigation, i18n, états vides/chargement).
 - **audio-player** — travailler sur le service audio unique (arrière-plan, ±15 s, vitesse, reprise).
-- **drm-offline** — intégrer le SDK DoveRunner/PallyCon : téléchargement chiffré, licence 1 an, expiration/renouvellement.
-- **payment-mobile-money** — flux d'achat CinetPay (Orange Money / MTN MoMo / carte) et activation des droits.
+- **drm-offline** — lecture HLS AES-128 (Voie B) : récupération de clé gated, cache chiffré hors-ligne, revalidation en ligne, abstraction pour DRM futur.
+- **payment-mobile-money** — flux d'achat Djomy (Orange Money / MTN MoMo / Y Money / carte) et activation des droits.
 - **auth-otp** — authentification téléphone +224 / OTP, tokens sécurisés, device binding.
 - **release-hardening** — build, durcissement et soumission aux stores.
-```

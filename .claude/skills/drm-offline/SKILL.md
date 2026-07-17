@@ -1,40 +1,48 @@
 ---
 name: drm-offline
-description: Intègre la protection DRM du contenu audio de l'app Mohamed Chérif via le SDK DoveRunner/PallyCon React Native — chiffrement Widevine (Android) et FairPlay (iOS), téléchargement hors-ligne, licences persistantes à durée limitée (1 an), expiration automatique et renouvellement, gating premium. À utiliser pour tout ce qui touche à la protection, au téléchargement ou à l'expiration des audios.
+description: Implémente la lecture protégée du contenu audio de l'app Mohamed Chérif (Voie B — HLS AES-128 sans fournisseur DRM externe) — lecture des flux HLS chiffrés via react-native-video, récupération de la clé AES-128 auprès du backend de façon gated, mise en cache chiffrée pour le hors-ligne, revalidation en ligne pour l'expiration/renouvellement, et gating premium. À utiliser pour tout ce qui touche à la protection, au téléchargement, à la clé de contenu ou à l'expiration des audios.
 ---
 
-# Skill : drm-offline
+# Skill : secure-playback (Voie B)
 
-C'est le cœur de sécurité de l'app. Objectif : contenu inextractible, illisible à l'expiration, relisible au renouvellement.
+Protection sans fournisseur DRM au lancement : le contenu est chiffré **HLS AES-128** côté serveur ; l'app lit le flux et obtient la **clé de contenu** uniquement si l'utilisateur y a droit. Isoler toute la logique dans `services/content/` derrière une interface, pour **brancher un SDK DRM matériel (Axinom) plus tard sans réécrire le lecteur**.
 
 ## Principes non négociables
-- **DRM matériel uniquement** : Widevine (Android) + FairPlay (iOS) via `pallycon-react-native-sdk` (DoveRunner). **Jamais** de chiffrement AES maison avec clé embarquée.
-- **Les clés ne transitent jamais par le code JS/TS.** Le CDM du téléphone déchiffre à la volée. Aucun octet en clair n'est écrit sur disque.
-- **Le serveur est la source de vérité des droits.** L'app demande une licence ; c'est le back-end qui décide de l'émettre (et pour quelle durée).
 
-## Intégration du SDK
-1. Ajouter le SDK commercial DoveRunner/PallyCon (plan incluant le droit SDK — offline non couvert par le sample gratuit). iOS via CocoaPods (`PallyConFPSSDK`), Android compileSdk 34, permissions INTERNET / FOREGROUND_SERVICE / ACCESS_NETWORK_STATE / RECEIVE_BOOT_COMPLETED.
-2. `initialize(siteId)` au démarrage (Site ID DoveRunner).
-3. Wrapper maison `services/drm/` exposant : `download(preche)`, `pause/resume/cancel`, `getDownloadState(preche)`, `removeDownload(preche)`, `removeLicense(preche)`, et un flux d'événements.
-4. Requête de licence : URL `https://license-global.pallycon.com/ri/licenseManager.do`, token serveur passé dans l'en-tête `pallycon-customdata-v2`. Le **token de licence est généré par le back-end** (jamais par l'app), avec la politique d'expiration.
+- **Aucune clé statique dans le bundle.** La clé AES-128 vient du backend, par session, via un **chargeur de clé natif** (HTTPS + jeton JWT).
+- **Le serveur est la source de vérité des droits.** L'app applique ; elle ne décide jamais d'un déblocage.
+- **Rien en clair sur le disque** : ni contenu déchiffré, ni clé. La clé mise en cache est **chiffrée par une clé liée à l'appareil** (Keystore Android / Keychain iOS).
 
-## Expiration = licence hors-ligne à durée limitée
-- Configurer la politique côté serveur : **persistent license** avec `rental_duration` + `playback_duration` = **1 an** pour les prêches premium ; licence sans expiration pour les 10 prêches gratuits.
-- À l'échéance, le CDM bloque la lecture automatiquement — **ne pas** coder une expiration maison basée sur l'horloge locale.
-- Gérer l'événement **`detectedDeviceTimeModifiedError`** (tentative de manipulation de l'horloge) : invalider et exiger une revalidation en ligne.
-- **Renouvellement** = nouveau paiement confirmé → le serveur réémet une licence → `removeLicense` + nouvelle requête de licence ; **le fichier chiffré déjà téléchargé n'est pas re-téléchargé**.
+## Lecture (streaming)
 
-## Gating premium
-- Les 10 premiers prêches : téléchargeables sans abonnement.
-- Au-delà : `download()` n'est autorisé que si l'abonnement est actif (vérifié serveur). Sinon, router vers l'écran Abonnement.
+- Utiliser **react-native-video** pour lire le **manifeste HLS AES-128**. Le manifeste ne contient pas la clé.
+- Implémenter un **chargeur de clé** (custom key loader natif) qui intercepte la requête de clé du lecteur, appelle `POST /prayers/{id}/content-key` (Bearer JWT), et fournit la clé au lecteur. Sur Android, passer par un module natif ExoPlayer ; sur iOS, par `AVAssetResourceLoaderDelegate`.
 
-## Gestion d'erreurs (événements SDK)
-`complete`, `pause`, `download`, `progress`, `drmError`, `licenseServerError`, `downloadError`, `networkConnectedError`, `detectedDeviceTimeModifiedError`. Mapper chacun vers un état UI FR clair (jamais un message technique brut à l'utilisateur).
+## Téléchargement hors-ligne (premium)
+
+- Télécharger les **segments HLS chiffrés** (déjà chiffrés côté serveur) dans le stockage privé de l'app.
+- Stocker la clé de contenu **chiffrée par la clé d'appareil**. À la lecture hors-ligne, le chargeur de clé lit la clé locale déchiffrée en mémoire.
+- Gating : téléchargement autorisé pour les 10 gratuits ; au-delà, exiger un abonnement actif (vérifié serveur via `POST /prayers/{id}/download`).
+
+## Expiration & renouvellement
+
+- Pour le premium, **revalider en ligne** avant la date `revalidateBy` fournie avec la clé : rappeler `/content-key`. Si l'abonnement est expiré, le serveur refuse (403) → **bloquer la lecture** proprement et router vers l'abonnement.
+- Au renouvellement (après paiement confirmé), la clé est ré-autorisée **sans re-télécharger** les segments.
+- Ne jamais se fier à l'horloge locale pour décider de l'expiration.
+
+## Articulation avec l'audio
+
+- Le service audio unique (`react-native-track-player`, skill **audio-player**) pilote la lecture ; `services/content/` fournit la source HLS + la clé. Le service audio **n'accède jamais** aux octets déchiffrés ni ne les écrit sur disque.
+
+## Gestion d'erreurs (messages FR sobres)
+
+Clé refusée (droits), abonnement expiré (revalidation), réseau indisponible en revalidation, contenu non téléchargé. Jamais de message technique brut.
 
 ## Définition de terminé
-- [ ] Téléchargement chiffré + lecture offline OK sur Android (Widevine) et iOS (FairPlay).
-- [ ] Licence 1 an appliquée ; lecture bloquée automatiquement après expiration simulée.
-- [ ] Renouvellement réémet la licence sans re-téléchargement.
-- [ ] Manipulation d'horloge détectée et gérée.
-- [ ] Aucune clé ni octet déchiffré exposé au code JS ni au stockage.
+
+- [ ] Lecture HLS AES-128 en streaming via chargeur de clé natif (Android + iOS).
+- [ ] Téléchargement hors-ligne des segments + clé chiffrée par clé d'appareil.
 - [ ] Gating premium respecté (10 gratuits / reste payant).
+- [ ] Revalidation en ligne : lecture bloquée si expiré, ré-autorisée au renouvellement sans re-téléchargement.
+- [ ] Aucune clé statique dans le bundle ; aucune clé/contenu en clair sur disque ou dans les logs.
+- [ ] Logique isolée dans `services/content/` (abstraction pour DRM futur).
