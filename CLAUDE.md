@@ -21,18 +21,18 @@ Application mobile **payante** de lecture audio des prêches enregistrés du Che
 
 ## 3. Stack technique
 
-| Domaine | Choix |
-|---|---|
-| Framework | **React Native** + **TypeScript** (strict) |
-| Navigation | **React Navigation** (stack racine `Auth` / `App`) |
-| Audio | Service unique via **react-native-track-player** (arrière-plan, écran verrouillé, reprise de position) |
+| Domaine             | Choix                                                                                                                                                                                                                                    |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework           | **React Native** + **TypeScript** (strict)                                                                                                                                                                                               |
+| Navigation          | **React Navigation** (stack racine `Auth` / `App`)                                                                                                                                                                                       |
+| Audio               | Service unique via **react-native-track-player** (arrière-plan, écran verrouillé, reprise de position)                                                                                                                                   |
 | Protection (Voie B) | Lecture **HLS AES-128** via **react-native-video** (+ module natif de chargement de clé & cache hors-ligne). Clé délivrée par le backend, jamais publiée dans le manifeste. Abstraction pour brancher un DRM matériel (Axinom) plus tard |
-| État | React Query (données serveur) + store léger (Zustand) pour l'UI/lecteur |
-| Polices | **Manrope** via `@expo-google-fonts/manrope` |
-| Notifications | **Firebase Cloud Messaging** (alerte « nouveau prêche ») |
-| Backend (API) | **Java + Spring Boot** + **PostgreSQL** (repo séparé) |
-| Paiement | **Djomy** (Orange Money, MTN MoMo, Y Money, carte) — init côté app, confirmation par webhook serveur |
-| Durcissement | Play Integrity / App Attest, blocage capture d'écran, épinglage TLS, obfuscation |
+| État                | React Query (données serveur) + store léger (Zustand) pour l'UI/lecteur                                                                                                                                                                  |
+| Polices             | **Manrope** via `@expo-google-fonts/manrope`                                                                                                                                                                                             |
+| Notifications       | **Firebase Cloud Messaging** (alerte « nouveau prêche »)                                                                                                                                                                                 |
+| Backend (API)       | **Java + Spring Boot** + **PostgreSQL** (repo séparé)                                                                                                                                                                                    |
+| Paiement            | **Djomy** (Orange Money, MTN MoMo, Y Money, carte) — init côté app, confirmation par webhook serveur                                                                                                                                     |
+| Durcissement        | Play Integrity / App Attest, blocage capture d'écran, épinglage TLS, obfuscation                                                                                                                                                         |
 
 > Décision Expo vs bare : le chargement de clé personnalisé, le stockage sécurisé et le durcissement exigent du code natif. Utiliser un **Expo config plugin / dev client** ou un projet **bare**. Ne pas rester sur Expo Go.
 
@@ -91,7 +91,16 @@ Navigation : stack racine `Auth` / `App` ; `App` = tabs ou stack (Prêches, Prof
 - Nommage FR pour le domaine métier (`preche`, `abonnement`), EN pour la technique.
 - Accessibilité : `accessibilityLabel` sur tous les contrôles ; respecter les cibles ≥ 44 px.
 
-## 8. Règles de sécurité (critiques)
+## 8. Contrat de présentation — l'app traduit, le backend n'affiche jamais
+
+**Le backend ne renvoie aucun texte français « prêt à afficher ».** Il renvoie des **codes/enums** (`status`, `access`, `errorCode`…). C'est l'app qui possède **tout** le texte affiché, via `i18n/` — y compris la traduction de ces codes en libellés FR (ex. `SUBSCRIPTION_EXPIRED` → « Abonnement expiré », `PUBLISHED` → « Publié »).
+
+- Maintenir dans `i18n/` un **dictionnaire de mapping code → libellé FR** pour chaque enum métier consommé (statuts, méthodes de paiement, codes d'erreur).
+- Les erreurs API (RFC 7807) exposent un `errorCode` stable ; l'app le traduit via ce dictionnaire — **ne jamais afficher `detail` brut** à l'utilisateur.
+- Le **contenu libre** (titre/description d'un prêche, texte d'une notification) n'est pas traduit : il est affiché tel quel, tel que fourni par l'API.
+- Si un code reçu n'a pas de traduction dans le dictionnaire, afficher un message générique de repli plutôt qu'un code technique brut.
+
+## 9. Règles de sécurité (critiques)
 
 - **Ne jamais logger** de token, de clé de contenu, de code OTP ni d'URL signée.
 - **Ne jamais stocker le contenu déchiffré** ni la clé AES en clair ; la clé cachée pour le hors-ligne est chiffrée par une clé liée à l'appareil (Keystore/Keychain).
@@ -101,7 +110,7 @@ Navigation : stack racine `Auth` / `App` ; `App` = tabs ou stack (Prêches, Prof
 - **Épinglage TLS** vers l'API (dont l'endpoint de clé de contenu). **Détection root/jailbreak** au démarrage.
 - Activation d'un abonnement / déblocage **uniquement** après confirmation serveur (webhook **Djomy** vérifié), jamais sur un simple retour applicatif.
 
-## 9. Commandes
+## 10. Commandes
 
 ```bash
 # Installation
@@ -120,13 +129,13 @@ npm install && cd ios && pod install && cd ..
 # Build de release → voir la skill "release-hardening"
 ```
 
-## 10. À faire / À éviter
+## 11. À faire / À éviter
 
-**À faire :** dériver tout style des tokens · passer l'audio par le service unique · gérer online ET offline · traiter tout état vide/chargement en squelettes · vérifier les droits côté serveur.
+**À faire :** dériver tout style des tokens · passer l'audio par le service unique · gérer online ET offline · traiter tout état vide/chargement en squelettes · vérifier les droits côté serveur · traduire les codes/enums via `i18n/`.
 
-**À éviter :** une 2e couleur d'accent · du texte < 11 px · un chiffrement maison · stocker des secrets en clair · dupliquer la logique audio · décider un déblocage côté app · rendre les maquettes HTML en pixel-perfect au détriment des conventions RN (recréer, pas copier le DOM du prototype).
+**À éviter :** une 2e couleur d'accent · du texte < 11 px · un chiffrement maison · stocker des secrets en clair · dupliquer la logique audio · décider un déblocage côté app · rendre les maquettes HTML en pixel-perfect au détriment des conventions RN (recréer, pas copier le DOM du prototype) · afficher un `detail` d'erreur brut au lieu de traduire l'`errorCode`.
 
-## 11. Index des skills projet
+## 12. Index des skills projet
 
 Les skills sont livrées dans le dossier `skills/` (à copier dans `.claude/skills/` du repo RN pour être actives). Les invoquer selon le besoin :
 
