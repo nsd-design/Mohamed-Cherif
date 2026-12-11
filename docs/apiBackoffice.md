@@ -1,7 +1,7 @@
 # API Mobile Mohamed Chérif — Référence Frontend (React Native)
 
 > Contrat d'intégration destiné à l'agent/développeur **de l'application mobile** (React Native).
-> Copie du `docs/API-MOBILE.md` du back-end (branche `feature/otp-nimba-logout`, PR back-end #9 et #10), complétée des précisions transmises par l'équipe back-end (schéma `mckey://`, IV, segments) et des notes d'implémentation côté app (encadrés **« Côté app »**).
+> Copie du `docs/API-MOBILE.md` du back-end (branche `develop`, après fusion des PR back-end #9 et #10), avec la correction de la PR back-end #12 (502 sur `otp/request`) et des notes d'implémentation côté app (encadrés **« Côté app »**).
 > Décrit exactement ce que le back-end expose **aujourd'hui** pour la surface utilisateur. Généré à partir du code source (contrôleurs, DTO, `SecurityConfig`, `GlobalExceptionHandler`).
 >
 > 🚧 **Surface en construction — livrée par phases.** Ne câbler côté app que ce qui est listé ici.
@@ -175,18 +175,16 @@ Remarques :
 
 **Streaming** (`/stream`) : renvoie la référence du manifeste HLS (`manifestUrl`) et le `keyId` attendu. Le média chiffré est servi par le stockage objet (impl locale au lancement). Récupérer la clé séparément via `/key`.
 
-**Manifeste et clé** :
-- Le manifeste contient `#EXT-X-KEY:METHOD=AES-128,URI="mckey://{prayerId}/{keyId}"`, **sans attribut `IV`** : l'IV est le numéro de séquence du segment (règle HLS par défaut).
-- Le schéma `mckey://` **n'est pas téléchargeable** : le lecteur doit l'intercepter avec un chargeur de clé personnalisé et fournir les **16 octets** obtenus en décodant de base64 le champ `key` de `GET /prayers/{id}/key?deviceId=…`.
-- Si le `keyId` de l'URI diffère de celui de la clé en cache, la clé a été renouvelée par un ré-encodage : redemander `/key`.
-- Les segments (`segment_0000.ts`, …) sont référencés en **chemin relatif** et stockés à côté du manifeste.
-- ⚠️ **Limite connue (suivi back-end B-10b)** : avec le stockage S3, l'URL signée ne couvre que le manifeste, pas les segments. La lecture de bout en bout via S3 (et donc le téléchargement hors-ligne) n'est pas encore garantie.
+**Manifeste et clé côté lecteur** : le manifeste déclare le chiffrement par
+`#EXT-X-KEY:METHOD=AES-128,URI="mckey://{prayerId}/{keyId}"` (pas d'attribut `IV` : IV = numéro de séquence du segment, règle HLS par défaut). Le schéma `mckey://` n'est **pas** une URL téléchargeable : l'app l'intercepte (chargeur de clé personnalisé du lecteur) et fournit les 16 octets de la clé obtenue par `/key`, décodée du base64. Si le `keyId` de l'URI diffère de celui de la clé en cache, la clé a été tournée par un ré-encodage : redemander `/key`. Les segments (`segment_0000.ts`…) sont référencés par chemin relatif, stockés à côté du manifeste.
+
+> ⚠️ **Limite connue (suivi back-end B-10b)** : avec le stockage S3, l'URL signée ne couvre que le manifeste, pas les segments. Ni le streaming ni le hors-ligne via S3 ne fonctionnent de bout en bout tant que ce suivi n'est pas traité.
 
 > **Côté app** (`src/services/content/`) :
 > - `keyUri.ts` : analyse stricte de `mckey://{prayerId}/{keyId}`.
-> - `contentKey.ts` → `resolveContentKey(uri)` : point d'entrée du futur chargeur de clé natif. En ligne, la clé est **toujours redemandée** (revalidation) ; elle doit porter le `keyId` du manifeste. `403`/`404` effacent la clé en cache et bloquent la lecture. **Hors ligne uniquement**, la clé en cache est utilisée si son `keyId` correspond.
+> - `contentKey.ts` → `resolveContentKey(uri)` : point d'entrée du futur chargeur de clé natif. En ligne, la clé est **toujours redemandée** (revalidation) et doit porter le `keyId` du manifeste. `403`/`404` effacent la clé en cache et bloquent la lecture. **Hors ligne uniquement**, la clé en cache est utilisée si son `keyId` correspond.
 > - `keyCache.ts` : cache via expo-secure-store (chiffrement par une clé Keystore/Keychain liée à l'appareil, `THIS_DEVICE_ONLY`). La clé n'est jamais loggée.
-> - **Non branché** : l'interception de `mckey://` par le lecteur exige un module natif (voir les points ouverts ci-dessous).
+> - **Non branché** : l'interception de `mckey://` par le lecteur exige un module natif (voir « Points ouverts côté app »).
 
 ### 5.5 Paiement & abonnement — `/payments`, `/subscriptions`
 | Méthode | Chemin | Params / Corps | Réponse |
@@ -319,10 +317,11 @@ export interface PaymentHistoryItem {
 - **Codes d'erreur → FR** : la table de traduction vit dans `src/i18n/errors.ts` (`messageErreur(code)`), avec un message générique pour tout code inconnu. `external-dependency` → « Service momentanément indisponible, réessayez. »
 
 ### Points ouverts côté app (lecture protégée)
-- **Interception de `mckey://`** : ni `react-native-video` ni `react-native-track-player` n'exposent de chargeur de clé personnalisé. Il faut du code natif : `AVAssetResourceLoaderDelegate` sur iOS, `DataSource` personnalisé pour ExoPlayer/Media3 sur Android, via un module natif ou un patch, sous Expo config plugin / dev client.
-- **Deux lecteurs prévus** (track-player pour l'audio, react-native-video pour le HLS chiffré) : à unifier, car le service audio doit rester unique (arrière-plan, écran verrouillé).
-- **`revalidateBy`** est stocké mais pas encore appliqué hors ligne : décider la règle (délai de grâce) sans se fier à l'horloge locale.
-- **Clé transitant par JS** : la clé base64 passe par la couche JS avant d'être remise au lecteur. À terme, la récupération et le cache devraient être faits côté natif.
+- **Interception de `mckey://`** : ni `react-native-video` ni `react-native-track-player` n'exposent de chargeur de clé personnalisé. Voie retenue, confirmée par le back-end : un module natif, avec `AVAssetResourceLoaderDelegate` sur iOS et un `DataSource` Media3 sur Android, intégré via Expo config plugin / dev client. Le contrat ne change pas.
+- **Lecteur unique** : choix côté app entre track-player et react-native-video, car le service audio doit rester unique (arrière-plan, écran verrouillé).
+- **Clé transitant par JS** : à terme, la récupération et le cache de la clé passent côté natif (choix côté app).
+- **`revalidateBy` hors ligne** : **décision produit en attente** (remontée à l'utilisateur par la session back-end). La valeur est stockée, mais aucune règle n'est appliquée pour l'instant ; ne rien figer avant cette décision.
+- **B-10b** : voir la limite S3 au §5.4.
 
 ---
 
