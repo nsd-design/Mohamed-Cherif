@@ -22,17 +22,6 @@ export type Abonnement = {
   renouvellement: Date;
 };
 
-/**
- * Licence DRM hors-ligne à durée limitée (1 an). La validité réelle est
- * vérifiée côté serveur / par le CDM — jamais via l'horloge locale (CLAUDE.md §8).
- */
-export type Licence = {
-  precheId: string;
-  emiseLe: Date;
-  expireLe: Date;
-  active: boolean;
-};
-
 export type Session = {
   telephone: string;
   /** Droits résolus côté serveur ; jamais un déblocage décidé côté app. */
