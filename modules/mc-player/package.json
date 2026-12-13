@@ -1,0 +1,10 @@
+{
+  "name": "mc-player",
+  "version": "1.0.0",
+  "description": "Lecteur audio HLS AES-128 (clé mckey://) avec arrière-plan et contrôles écran verrouillé",
+  "main": "index.ts",
+  "license": "UNLICENSED",
+  "author": "Mohamed Chérif",
+  "homepage": "https://github.com/nsd-design/Mohamed-Cherif",
+  "private": true
+}
