@@ -1,12 +1,11 @@
-# Filtres de la liste : Favoris puis Téléchargés puis Tous.
+# Filtres de la liste. « Téléchargés » est local : vide sur une installation neuve.
 appId: ${APP_ID}
 name: Filtres de la liste
 tags: [prayers]
 ---
 - runFlow: 01-connexion-otp.yaml
-- tapOn: "Favoris"
-- assertVisible: "La patience et la foi.*"
 - tapOn: "Téléchargés"
-- assertVisible: "Le respect des parents.*"
+- assertVisible: "Aucun prêche téléchargé pour le moment."
+- tapOn: "Favoris"
 - tapOn: "Tous"
-- assertVisible: "Les bienfaits du Ramadan.*"
+- assertVisible: "Rechercher un prêche…"

@@ -25,8 +25,8 @@ Application mobile **payante** de lecture audio des prêches enregistrés du Che
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Framework           | **React Native** + **TypeScript** (strict)                                                                                                                                                                                               |
 | Navigation          | **React Navigation** (stack racine `Auth` / `App`)                                                                                                                                                                                       |
-| Audio               | Service unique via **react-native-track-player** (arrière-plan, écran verrouillé, reprise de position)                                                                                                                                   |
-| Protection (Voie B) | Lecture **HLS AES-128** via **react-native-video** (+ module natif de chargement de clé & cache hors-ligne). Clé délivrée par le backend, jamais publiée dans le manifeste. Abstraction pour brancher un DRM matériel (Axinom) plus tard |
+| Audio               | Service unique `src/services/audio/player.ts` au-dessus du **module Expo local `modules/mc-player`** (ExoPlayer media3 / AVPlayer) : arrière-plan, écran verrouillé, ±15 s, vitesse, reprise de position |
+| Protection (Voie B) | Lecture **HLS AES-128** par `mc-player` : chargeur natif du schéma `mckey://` alimenté en mémoire par `services/content/` (`GET /prayers/{id}/key`). Manifeste et segments en **URL signées** (sans Bearer). Clé jamais publiée dans le manifeste. Abstraction pour brancher un DRM matériel (Axinom) plus tard |
 | État                | React Query (données serveur) + store léger (Zustand) pour l'UI/lecteur                                                                                                                                                                  |
 | Polices             | **Manrope** via `@expo-google-fonts/manrope`                                                                                                                                                                                             |
 | Notifications       | **Firebase Cloud Messaging** (alerte « nouveau prêche »)                                                                                                                                                                                 |
@@ -51,7 +51,7 @@ src/
   components/         # composants réutilisables (Button, Chip, ListRow, MiniPlayer, ...)
   theme/              # tokens (couleurs clair/sombre, typo, rayons, espacement), ThemeProvider
   services/
-    audio/            # service track-player unique
+    audio/            # service audio unique (module natif modules/mc-player)
     content/          # lecture HLS AES-128 : récupération de clé (gated), cache chiffré hors-ligne, revalidation
     api/              # client HTTP vers l'API Spring Boot
     payment/          # intégration Djomy

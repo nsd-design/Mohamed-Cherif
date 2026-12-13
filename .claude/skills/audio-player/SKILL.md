@@ -1,6 +1,6 @@
 ---
 name: audio-player
-description: Implémente ou modifie le service audio unique de l'app Mohamed Chérif (react-native-track-player) — lecture en arrière-plan, contrôles écran verrouillé, reprise de position par prêche, ±15 s, contrôle de vitesse, mini-lecteur et écran Lecture. À utiliser pour tout ce qui touche à la lecture audio.
+description: Implémente ou modifie le service audio unique de l'app Mohamed Chérif (module Expo local modules/mc-player) — lecture en arrière-plan, contrôles écran verrouillé, reprise de position par prêche, ±15 s, contrôle de vitesse, mini-lecteur et écran Lecture. À utiliser pour tout ce qui touche à la lecture audio.
 ---
 
 # Skill : audio-player
@@ -9,7 +9,7 @@ description: Implémente ou modifie le service audio unique de l'app Mohamed Ch�
 
 ## Fondations
 
-- Bibliothèque : **react-native-track-player**. Enregistrer le service de lecture (`PlaybackService`) dans `index.js`.
+- Lecteur : **module Expo local `modules/mc-player`** (Kotlin ExoPlayer media3 dans un `MediaSessionService` / Swift AVPlayer + `MPRemoteCommandCenter`) ; react-native-track-player ne sait pas servir une clé `mckey://`. Service JS unique : `src/services/audio/player.ts` ; état : `src/stores/lecteur.ts` (Zustand).
 - Capacités écran verrouillé / notification : Play, Pause, JumpForward (15 s), JumpBackward (15 s), SeekTo. **Pas de Shuffle ni Repeat** (ce sont des prêches).
 - Mode arrière-plan activé (iOS `UIBackgroundModes: audio`, Android foreground service).
 

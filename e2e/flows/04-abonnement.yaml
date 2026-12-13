@@ -6,7 +6,11 @@ tags: [subscription]
 - runFlow: 01-connexion-otp.yaml
 - tapOn: "Profil"
 - assertVisible: "Se déconnecter"
-- tapOn: "Abonnement"
+# Sans back-end (mode maquette) il n'y a pas d'abonnement : CTA « S’abonner ».
+- extendedWaitUntil:
+    visible: "S’abonner"
+    timeout: 20000
+- tapOn: "S’abonner"
 - assertVisible: "2 mois offerts"
 - assertVisible: "Orange Money"
 - assertVisible: "MTN Mobile Money"
