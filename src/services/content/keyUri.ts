@@ -13,12 +13,17 @@ export type KeyUri = { prayerId: string; keyId: string };
 
 const SEGMENT = /^[A-Za-z0-9._-]+$/;
 
+/** `.` et `..` sont refusés : un prayerId `..` produirait `/prayers/../key` (traversée de chemin). */
+function segmentValide(segment: string): boolean {
+  return SEGMENT.test(segment) && segment !== '.' && segment !== '..';
+}
+
 export function parseKeyUri(uri: string): KeyUri | null {
   const prefix = `${KEY_URI_SCHEME}://`;
   if (!uri.startsWith(prefix)) return null;
   const parts = uri.slice(prefix.length).split('/');
   if (parts.length !== 2) return null;
   const [prayerId, keyId] = parts;
-  if (!SEGMENT.test(prayerId) || !SEGMENT.test(keyId)) return null;
+  if (!segmentValide(prayerId) || !segmentValide(keyId)) return null;
   return { prayerId, keyId };
 }

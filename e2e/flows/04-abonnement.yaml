@@ -1,0 +1,14 @@
+# Profil → Abonnement : plans, annuel présélectionné, moyens de paiement Djomy.
+appId: ${APP_ID}
+name: Abonnement
+tags: [subscription]
+---
+- runFlow: 01-connexion-otp.yaml
+- tapOn: "Profil"
+- assertVisible: "Se déconnecter"
+- tapOn: "Abonnement"
+- assertVisible: "2 mois offerts"
+- assertVisible: "Orange Money"
+- assertVisible: "MTN Mobile Money"
+- assertVisible: "Carte bancaire"
+- assertVisible: "Payer.*"

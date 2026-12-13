@@ -1,0 +1,171 @@
+# Intégration continue : lint, typecheck, tests unitaires, tests de sécurité,
+# audit des dépendances, recherche de secrets et politique de branches.
+# Le job `ci-ok` agrège tout : c'est lui que la protection de `main` exige.
+name: CI
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: 24
+  CI: true
+
+jobs:
+  branch-policy:
+    name: branch-policy
+    # Tout passe par develop : seule une PR develop -> main est acceptée sur main.
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Vérifier la branche source
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          if [ "$HEAD_REF" != "develop" ] || [ "$HEAD_REPO" != "$BASE_REPO" ]; then
+            echo "::error::Les PR vers main doivent venir de develop (reçu : $HEAD_REPO:$HEAD_REF)."
+            exit 1
+          fi
+          echo "PR develop -> main conforme."
+
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: ESLint (règles Expo, sécurité, anti-couleur en dur)
+        run: npm run lint
+
+  typecheck:
+    name: typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: TypeScript strict
+        run: npm run typecheck
+
+  unit-tests:
+    name: unit-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Jest (unitaires + composants, avec couverture)
+        run: npm run test:ci
+      - name: Résumé de couverture
+        if: always()
+        run: |
+          if [ -f coverage/coverage-summary.json ]; then
+            node -e "const t=require('./coverage/coverage-summary.json').total;console.log('| Métrique | % |\n|---|---|');for(const k of ['lines','statements','functions','branches'])console.log('| '+k+' | '+t[k].pct+' |')" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 14
+
+  security-tests:
+    name: security-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Injection SQL / chemin, XSS, CSRF, jetons expirés, clé de contenu, secrets
+        run: npm run test:security
+
+  dependency-audit:
+    name: dependency-audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Rapport complet (high et plus, non bloquant)
+        run: npm audit --omit=dev --audit-level=high || echo "::warning::Vulnérabilités high présentes (voir docs/CI.md, section dépendances)."
+      - name: Bloquant — aucune vulnérabilité critique en production
+        run: npm run audit:deps
+
+  dependency-review:
+    name: dependency-review
+    # Bloque toute PR qui AJOUTE une dépendance vulnérable (high ou plus).
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: on-failure
+
+  secrets-scan:
+    name: secrets-scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Gitleaks (jetons, clés, mots de passe dans tout l'historique)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: false
+
+  ci-ok:
+    name: ci-ok
+    # Agrégat unique exigé par la protection de main (un job ignoré compte comme réussi).
+    if: always()
+    needs:
+      - branch-policy
+      - lint
+      - typecheck
+      - unit-tests
+      - security-tests
+      - dependency-audit
+      - dependency-review
+      - secrets-scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tous les contrôles sont verts
+        env:
+          RESULTATS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTATS"
+          if echo "$RESULTATS" | grep -qE '"(failure|cancelled)"'; then
+            echo "::error::Au moins un contrôle CI a échoué."
+            exit 1
+          fi

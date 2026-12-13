@@ -1,0 +1,13 @@
+# Gitleaks : règles par défaut + exceptions limitées aux valeurs FICTIVES des tests.
+title = "mohamed-cherif"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Clés AES et jetons factices des tests de sécurité (jamais des secrets réels)"
+regexes = [
+  '''AAECAwQFBgcICQoLDA0ODw==''',
+  '''AAAAAAAAAAAAAAAAAAAAAA==''',
+  '''(acc|ref)-(SECRET|secret)''',
+]

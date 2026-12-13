@@ -121,13 +121,18 @@ npm install && cd ios && pod install && cd ..
 # yarn android       # émulateur / device Android
 # yarn start         # Metro
 
-# # Qualité
-# yarn lint          # ESLint (dont règle anti-couleur-en-dur)
-# yarn typecheck     # tsc --noEmit
-# yarn test          # Jest + React Native Testing Library
+# Qualité (mêmes contrôles que la CI — voir docs/CI.md)
+npm run lint           # ESLint (sécurité + anti-couleur-en-dur hors src/theme/)
+npm run typecheck      # tsc --noEmit
+npm run test:ci        # Jest unitaires + composants (src/**/__tests__)
+npm run test:security  # injection, XSS, CSRF, jetons expirés, clé de contenu, secrets (tests/security)
+npm run validate       # tout ce qui précède
+npm run e2e:android    # Maestro (e2e/)
 
 # Build de release → voir la skill "release-hardening"
 ```
+
+**Branches :** jamais de push direct sur `main`. Travail → `develop` → PR `develop` → `main` (protection GitHub + job `branch-policy` + hook `.githooks/pre-push`).
 
 ## 11. À faire / À éviter
 

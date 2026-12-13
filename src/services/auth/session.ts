@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-import { apiFetch, isApiConfigured } from '@/services/api/client';
+import { ApiError, apiFetch, estSessionExpiree, isApiConfigured } from '@/services/api/client';
 import { clearKeyCache } from '@/services/content/keyCache';
 import type { Session } from '@/types';
 import type {
@@ -10,6 +10,8 @@ import type {
   OtpRequestRequest,
   OtpVerifyRequest,
   OtpVerifyResponse,
+  RefreshRequest,
+  TokenResponse,
 } from '@/types/api';
 
 /**
@@ -139,5 +141,66 @@ export async function logout(): Promise<void> {
   } finally {
     await clearTokens();
     await clearKeyCache();
+  }
+}
+
+/** Code levé quand la session est perdue (refresh absent, expiré ou refusé). */
+export const SESSION_EXPIREE = 'unauthorized';
+
+let refreshEnVol: Promise<string> | null = null;
+
+async function purgerSession(): Promise<void> {
+  await clearTokens();
+  await clearKeyCache();
+}
+
+async function executerRefresh(): Promise<string> {
+  const refreshToken = await getRefreshToken();
+  if (!refreshToken) {
+    await purgerSession();
+    throw new ApiError(401, SESSION_EXPIREE);
+  }
+  try {
+    const body: RefreshRequest = { refreshToken };
+    const res = await apiFetch<TokenResponse>('/auth/refresh', { method: 'POST', body });
+    // Rotation à usage unique : l'ancien refresh est invalidé côté serveur.
+    await saveTokens(res.accessToken, res.refreshToken);
+    return res.accessToken;
+  } catch (e) {
+    if (e instanceof ApiError && e.code === 'network') throw e; // hors ligne : la session reste
+    // Refresh refusé (`unauthorized`, `account-blocked`, …) : purge locale obligatoire.
+    await purgerSession();
+    throw e instanceof ApiError ? e : new ApiError(401, SESSION_EXPIREE);
+  }
+}
+
+/**
+ * Renouvelle le jeton d'accès via `POST /auth/refresh`.
+ * Mono-vol : des 401 simultanés partagent UN seul refresh — le refresh étant à
+ * usage unique, deux appels concurrents se révoqueraient l'un l'autre.
+ */
+export function rafraichirSession(): Promise<string> {
+  if (!refreshEnVol) {
+    refreshEnVol = executerRefresh().finally(() => {
+      refreshEnVol = null;
+    });
+  }
+  return refreshEnVol;
+}
+
+/**
+ * Exécute un appel authentifié. Sur `401 unauthorized` (access expiré, 15 min),
+ * rafraîchit la session puis rejoue UNE fois. Si le refresh échoue, la session
+ * locale est purgée et l'erreur remonte : l'UI renvoie vers la connexion.
+ * L'horloge locale n'est jamais utilisée : c'est le 401 serveur qui fait foi.
+ */
+export async function withSession<T>(appel: (accessToken: string | null) => Promise<T>): Promise<T> {
+  const accessToken = await getAccessToken();
+  try {
+    return await appel(accessToken);
+  } catch (e) {
+    if (!estSessionExpiree(e)) throw e;
+    const nouveau = await rafraichirSession();
+    return appel(nouveau);
   }
 }

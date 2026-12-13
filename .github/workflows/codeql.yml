@@ -1,0 +1,39 @@
+# Analyse statique de sécurité (SAST) : injections (SQL, commande, chemin),
+# XSS, ReDoS, secrets en dur, crypto faible, redirections ouvertes…
+name: CodeQL
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+  schedule:
+    - cron: '27 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: codeql
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+          queries: security-extended,security-and-quality
+          config: |
+            paths-ignore:
+              - node_modules
+              - coverage
+              - '**/__tests__/**'
+              - tests
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:javascript-typescript

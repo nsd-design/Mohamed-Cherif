@@ -2,7 +2,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 
 import { fr } from '@/i18n';
-import { useTheme } from '@/theme';
+import { useTheme, whiteOverlays } from '@/theme';
 
 type Props = {
   planLabel: string;
@@ -31,7 +31,7 @@ export function SubscriptionCard({ planLabel, renouvellement }: Props) {
           width: 110,
           height: 110,
           borderRadius: radii.pill,
-          backgroundColor: 'rgba(255,255,255,0.08)',
+          backgroundColor: whiteOverlays.subtle,
         }}
       />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -40,7 +40,7 @@ export function SubscriptionCard({ planLabel, renouvellement }: Props) {
         </Text>
         <View
           style={{
-            backgroundColor: 'rgba(255,255,255,0.18)',
+            backgroundColor: whiteOverlays.medium,
             borderRadius: radii.pill,
             paddingVertical: 3,
             paddingHorizontal: 10,

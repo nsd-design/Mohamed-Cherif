@@ -9,10 +9,15 @@
 const NNBSP = ' ';
 
 export function formatGNF(montant: number): string {
-  const groupes = Math.round(montant)
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, NNBSP);
-  return `${groupes}${NNBSP}GNF`;
+  const arrondi = Math.round(montant);
+  const chiffres = Math.abs(arrondi).toString();
+  // Groupement par 3 depuis la droite, sans regex à retour arrière (ReDoS).
+  const groupes: string[] = [];
+  for (let fin = chiffres.length; fin > 0; fin -= 3) {
+    groupes.unshift(chiffres.slice(Math.max(0, fin - 3), fin));
+  }
+  const signe = arrondi < 0 ? '-' : '';
+  return `${signe}${groupes.join(NNBSP)}${NNBSP}GNF`;
 }
 
 const MOIS = [
