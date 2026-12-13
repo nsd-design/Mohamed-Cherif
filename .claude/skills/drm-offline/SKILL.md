@@ -1,6 +1,6 @@
 ---
 name: drm-offline
-description: Implémente la lecture protégée du contenu audio de l'app Mohamed Chérif (Voie B — HLS AES-128 sans fournisseur DRM externe) — lecture des flux HLS chiffrés via react-native-video, récupération de la clé AES-128 auprès du backend de façon gated, mise en cache chiffrée pour le hors-ligne, revalidation en ligne pour l'expiration/renouvellement, et gating premium. À utiliser pour tout ce qui touche à la protection, au téléchargement, à la clé de contenu ou à l'expiration des audios.
+description: Implémente la lecture protégée du contenu audio de l'app Mohamed Chérif (Voie B — HLS AES-128 sans fournisseur DRM externe) — lecture des flux HLS chiffrés via le module Expo local modules/mc-player, récupération de la clé AES-128 auprès du backend de façon gated, mise en cache chiffrée pour le hors-ligne, revalidation en ligne pour l'expiration/renouvellement, et gating premium. À utiliser pour tout ce qui touche à la protection, au téléchargement, à la clé de contenu ou à l'expiration des audios.
 ---
 
 # Skill : secure-playback (Voie B)
@@ -15,24 +15,25 @@ Protection sans fournisseur DRM au lancement : le contenu est chiffré **HLS AES
 
 ## Lecture (streaming)
 
-- Utiliser **react-native-video** pour lire le **manifeste HLS AES-128**. Le manifeste ne contient pas la clé.
-- Implémenter un **chargeur de clé** (custom key loader natif) qui intercepte la requête de clé du lecteur, appelle `POST /prayers/{id}/content-key` (Bearer JWT), et fournit la clé au lecteur. Sur Android, passer par un module natif ExoPlayer ; sur iOS, par `AVAssetResourceLoaderDelegate`.
+- `GET /prayers/{id}/stream` (Bearer) → `{ manifestUrl, keyId, encrypted }`. `manifestUrl` est une **URL absolue signée** (15 min) : la passer **telle quelle** au lecteur, **sans Authorization**, ne jamais la mettre en cache, la redemander à chaque lecture ou reprise. Les segments sont aussi des URL signées (6 h) ; un 403 `forbidden` en cours de lecture ⇒ redemander `/stream` (une fois).
+- Le manifeste déclare `#EXT-X-KEY:METHOD=AES-128,URI="mckey://{prayerId}/{keyId}"`. Le module natif `modules/mc-player` (ExoPlayer media3 `McKeyDataSource` / `AVAssetResourceLoaderDelegate`) sert ce schéma depuis une **map mémoire** ; la clé y est déposée par `services/audio/player.ts` après `resolveContentKey` (`GET /prayers/{id}/key?deviceId=`, Bearer). Clé manquante ⇒ événement natif `onCleRequise`.
 
 ## Téléchargement hors-ligne (premium)
 
 - Télécharger les **segments HLS chiffrés** (déjà chiffrés côté serveur) dans le stockage privé de l'app.
 - Stocker la clé de contenu **chiffrée par la clé d'appareil**. À la lecture hors-ligne, le chargeur de clé lit la clé locale déchiffrée en mémoire.
-- Gating : téléchargement autorisé pour les 10 gratuits ; au-delà, exiger un abonnement actif (vérifié serveur via `POST /prayers/{id}/download`).
+- Gating : il n'existe **pas** d'endpoint `/download`. Le téléchargement n'est proposé que si le serveur déclare `entitled=true` ; la délivrance de la clé (`/key`) reste le vrai contrôle.
+- Implémentation : `services/content/downloads.ts`. Le manifeste signé est réécrit (`manifest.ts`) avec des noms locaux `segment_NNNN.ts` ; segment non http(s), clé autre que `mckey://{id}/{keyId}` ou playlist maîtresse ⇒ refus. Fichiers dans `Paths.document/hls/{id}/`, `meta.json` écrit en dernier. Purge complète à la déconnexion (`services/auth/deconnexion.ts`).
 
 ## Expiration & renouvellement
 
-- Pour le premium, **revalider en ligne** avant la date `revalidateBy` fournie avec la clé : rappeler `/content-key`. Si l'abonnement est expiré, le serveur refuse (403) → **bloquer la lecture** proprement et router vers l'abonnement.
+- Pour le premium, **revalider en ligne** avant la date `revalidateBy` fournie avec la clé : rappeler `/key` (à chaque lecture en ligne). Si l'abonnement est expiré, le serveur refuse (403) → **bloquer la lecture** proprement et router vers l'abonnement.
 - Au renouvellement (après paiement confirmé), la clé est ré-autorisée **sans re-télécharger** les segments.
 - Ne jamais se fier à l'horloge locale pour décider de l'expiration.
 
 ## Articulation avec l'audio
 
-- Le service audio unique (`react-native-track-player`, skill **audio-player**) pilote la lecture ; `services/content/` fournit la source HLS + la clé. Le service audio **n'accède jamais** aux octets déchiffrés ni ne les écrit sur disque.
+- Le service audio unique (`services/audio/player.ts` + `modules/mc-player`, skill **audio-player**) pilote la lecture ; `services/content/` fournit la source HLS + la clé. Le service audio **n'accède jamais** aux octets déchiffrés ni ne les écrit sur disque.
 
 ## Gestion d'erreurs (messages FR sobres)
 

@@ -1,4 +1,4 @@
-import { chiffresTelephoneGN, formatDate, formatDuree, formatGNF, formatTelephoneGN, TELEPHONE_GN_CHIFFRES } from '@/i18n';
+import { chiffresTelephoneGN, formatChrono, formatDate, formatDuree, formatGNF, formatTelephoneGN, TELEPHONE_GN_CHIFFRES } from '@/i18n';
 
 const NNBSP = ' ';
 
@@ -61,5 +61,18 @@ describe('formatTelephoneGN', () => {
   it('expose les 9 chiffres nationaux', () => {
     expect(chiffresTelephoneGN('623 00 01 02')).toBe('623000102');
     expect(chiffresTelephoneGN('623 00 01 02')).toHaveLength(TELEPHONE_GN_CHIFFRES);
+  });
+});
+
+describe('formatChrono', () => {
+  it.each([
+    [0, '0:00'],
+    [754, '12:34'],
+    [2712, '45:12'],
+    [3725, '1:02:05'],
+    [-5, '0:00'],
+    [Number.NaN, '0:00'],
+  ])('%p s → %s', (s, attendu) => {
+    expect(formatChrono(s)).toBe(attendu);
   });
 });

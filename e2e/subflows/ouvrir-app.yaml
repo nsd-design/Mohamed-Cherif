@@ -1,0 +1,7 @@
+# Démarre l'app à neuf. Le build debug embarque expo-dev-client : on ouvre
+# directement le bundle servi par Metro (adb reverse 8081) plutôt que le lanceur.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- openLink: "exp+mohamed-cherif://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081"

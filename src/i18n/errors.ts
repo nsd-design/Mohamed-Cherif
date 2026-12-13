@@ -22,6 +22,10 @@ export const erreursApi: Record<string, string> = {
   'external-dependency': 'Service momentanément indisponible, réessayez.',
   internal: 'Une erreur est survenue. Réessayez plus tard.',
   network: 'Connexion impossible. Vérifiez votre accès à internet et réessayez.',
+  // Erreurs du lecteur natif (modules/mc-player)
+  reseau: 'Connexion impossible. Vérifiez votre accès à internet et réessayez.',
+  lecture: 'La lecture a échoué. Réessayez.',
+  'cle-indisponible': 'Le prêche n’a pas pu être déverrouillé. Réessayez.',
 };
 
 export const erreurGenerique = 'Une erreur est survenue. Réessayez.';

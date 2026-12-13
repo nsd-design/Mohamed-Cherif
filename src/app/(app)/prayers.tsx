@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useMemo, useState } from 'react';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
@@ -9,27 +9,58 @@ import { Chip } from '@/components/Chip';
 import { Search } from '@/components/Icon';
 import { MiniPlayer } from '@/components/MiniPlayer';
 import { PrecheRow } from '@/components/PrecheRow';
-import { precheEnCours, prechesMock, totalPreches } from '@/data/mock';
-import { fr } from '@/i18n';
+import { Skeleton } from '@/components/Skeleton';
+import { usePreches } from '@/hooks/useCatalogue';
+import { fr, messageErreur } from '@/i18n';
+import { ApiError } from '@/services/api/client';
+import { jouer } from '@/services/audio/player';
+import { useLecteur } from '@/stores/lecteur';
+import { prechesTelecharges, useTelechargements } from '@/stores/telechargements';
 import { useTheme } from '@/theme';
 import type { Preche } from '@/types';
 
 type Filtre = 'tous' | 'favoris' | 'telecharges';
 
+const DELAI_RECHERCHE_MS = 350;
+
+function useDebounce(valeur: string, delai: number): string {
+  const [stable, setStable] = useState(valeur);
+  useEffect(() => {
+    const id = setTimeout(() => setStable(valeur), delai);
+    return () => clearTimeout(id);
+  }, [valeur, delai]);
+  return stable;
+}
+
 export default function PrayersScreen() {
   const { colors, typography, fontFamily, spacing, radii, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const [filtre, setFiltre] = useState<Filtre>('tous');
+  const [saisie, setSaisie] = useState('');
+  const recherche = useDebounce(saisie.trim(), DELAI_RECHERCHE_MS);
 
-  // Tri chronologique décroissant (DESIGN-SYSTEM.md §4).
+  const local = filtre === 'telecharges';
+  const requete = usePreches(filtre === 'favoris' ? 'favorites' : 'all', recherche, !local);
+  const parId = useTelechargements((s) => s.parId);
+  const lecteurActif = useLecteur((s) => s.preche !== null);
+
+  // « Téléchargés » est un filtre client (API-MOBILE.md §5.3) : lisible hors ligne.
   const preches = useMemo<Preche[]>(() => {
-    const tries = [...prechesMock].sort((a, b) => b.date.getTime() - a.date.getTime());
-    if (filtre === 'favoris') return tries.filter((p) => p.favori);
-    if (filtre === 'telecharges') return tries.filter((p) => p.telecharge);
-    return tries;
-  }, [filtre]);
+    if (!local) return requete.data?.pages.flatMap((p) => p.preches) ?? [];
+    const q = recherche.toLocaleLowerCase('fr');
+    return prechesTelecharges(parId).filter((p) => !q || p.titre.toLocaleLowerCase('fr').includes(q));
+  }, [local, requete.data, parId, recherche]);
 
-  const ouvrirLecteur = () => router.push('/(app)/player');
+  const total = requete.data?.pages[0]?.total;
+  const chargementInitial = !local && requete.isPending;
+  const erreur = !local && requete.isError ? (requete.error instanceof ApiError ? requete.error.code : null) : undefined;
+
+  const ouvrir = (preche: Preche) => {
+    void jouer(preche);
+    router.push('/(app)/player');
+  };
+
+  const messageVide = local ? fr.prayers.emptyDownloaded : recherche ? fr.prayers.emptySearch : fr.prayers.empty;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -39,9 +70,15 @@ export default function PrayersScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View>
             <Text style={[typography.screenTitle, { color: colors.text }]}>{fr.prayers.title}</Text>
-            <Text style={{ fontSize: 13, fontFamily: fontFamily.semibold, color: colors.textMuted, marginTop: 2 }}>
-              {totalPreches} {fr.prayers.countSuffix}
-            </Text>
+            {total != null && !local ? (
+              <Text style={{ fontSize: 13, fontFamily: fontFamily.semibold, color: colors.textMuted, marginTop: 2 }}>
+                {total} {fr.prayers.countSuffix}
+              </Text>
+            ) : (
+              <View style={{ marginTop: spacing.xs }}>
+                {chargementInitial ? <Skeleton width={120} height={13} /> : null}
+              </View>
+            )}
           </View>
           <Pressable
             onPress={() => router.push('/(app)/profile')}
@@ -53,9 +90,7 @@ export default function PrayersScreen() {
           </Pressable>
         </View>
 
-        <Pressable
-          accessibilityRole="search"
-          accessibilityLabel={fr.prayers.searchPlaceholder}
+        <View
           style={{
             flexDirection: 'row',
             alignItems: 'center',
@@ -64,16 +99,23 @@ export default function PrayersScreen() {
             borderWidth: 1,
             borderColor: colors.border,
             borderRadius: radii.field,
-            paddingVertical: spacing.s12,
             paddingHorizontal: spacing.s14,
             marginTop: spacing.md,
           }}
         >
           <Search size={18} color={colors.textFaint} />
-          <Text style={{ fontSize: 14, fontFamily: fontFamily.semibold, color: colors.textFaint }}>
-            {fr.prayers.searchPlaceholder}
-          </Text>
-        </Pressable>
+          <TextInput
+            value={saisie}
+            onChangeText={setSaisie}
+            placeholder={fr.prayers.searchPlaceholder}
+            placeholderTextColor={colors.textFaint}
+            accessibilityLabel={fr.prayers.searchPlaceholder}
+            returnKeyType="search"
+            autoCorrect={false}
+            clearButtonMode="while-editing"
+            style={{ flex: 1, paddingVertical: spacing.s12, fontSize: 14, fontFamily: fontFamily.semibold, color: colors.text }}
+          />
+        </View>
 
         <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.s14 }}>
           <Chip label={fr.prayers.filterAll} active={filtre === 'tous'} onPress={() => setFiltre('tous')} />
@@ -82,29 +124,78 @@ export default function PrayersScreen() {
         </View>
       </View>
 
-      <FlatList
-        style={{ flex: 1 }}
-        data={preches}
-        keyExtractor={(p) => p.id}
-        renderItem={({ item }) => <PrecheRow preche={item} onPress={ouvrirLecteur} />}
-        contentContainerStyle={{ paddingHorizontal: spacing.screen, paddingTop: spacing.xs + 2 }}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          <Text style={{ fontSize: 14, fontFamily: fontFamily.semibold, color: colors.textMuted, paddingVertical: spacing.xl, textAlign: 'center' }}>
-            {fr.prayers.empty}
+      {chargementInitial ? (
+        <View style={{ paddingHorizontal: spacing.screen, paddingTop: spacing.md, gap: spacing.md }} accessibilityElementsHidden>
+          {Array.from({ length: 6 }, (_, i) => (
+            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.s14 }}>
+              <Skeleton width={52} height={52} radius={radii.thumb} />
+              <View style={{ flex: 1, gap: spacing.sm }}>
+                <Skeleton width="70%" height={14} />
+                <Skeleton width="40%" height={12} />
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : erreur !== undefined && preches.length === 0 ? (
+        <View style={{ alignItems: 'center', paddingHorizontal: spacing.screen, paddingVertical: spacing.xl, gap: spacing.md }}>
+          <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, fontFamily: fontFamily.semibold, color: colors.textMuted, textAlign: 'center' }}>
+            {messageErreur(erreur)}
           </Text>
-        }
-      />
-
-      <View style={{ marginBottom: insets.bottom + spacing.s10 }}>
-        <MiniPlayer
-          titre={precheEnCours.titre}
-          progression={0.38}
-          onPress={ouvrirLecteur}
-          onTogglePlay={() => {}}
-          onNext={() => {}}
+          <Pressable
+            onPress={() => void requete.refetch()}
+            accessibilityRole="button"
+            accessibilityLabel={fr.prayers.retry}
+            style={{ minHeight: spacing.xxl, justifyContent: 'center', paddingHorizontal: spacing.md }}
+          >
+            <Text style={{ fontSize: 14, fontFamily: fontFamily.extrabold, color: colors.primary }}>{fr.prayers.retry}</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <FlatList
+          style={{ flex: 1 }}
+          data={preches}
+          keyExtractor={(p) => p.id}
+          renderItem={({ item }) => {
+            const etat = parId[item.id];
+            return (
+              <PrecheRow
+                preche={item}
+                telecharge={etat?.statut === 'termine'}
+                progression={etat?.statut === 'en-cours' ? etat.progression : null}
+                onPress={() => ouvrir(item)}
+              />
+            );
+          }}
+          contentContainerStyle={{ paddingHorizontal: spacing.screen, paddingTop: spacing.xs + 2, paddingBottom: spacing.md }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          onEndReachedThreshold={0.4}
+          onEndReached={() => {
+            if (!local && requete.hasNextPage && !requete.isFetchingNextPage) void requete.fetchNextPage();
+          }}
+          refreshing={!local && requete.isRefetching && !requete.isFetchingNextPage}
+          onRefresh={local ? undefined : () => void requete.refetch()}
+          ListFooterComponent={
+            requete.isFetchingNextPage ? (
+              <View style={{ paddingVertical: spacing.md, gap: spacing.sm }}>
+                <Skeleton width="70%" height={14} />
+                <Skeleton width="40%" height={12} />
+              </View>
+            ) : null
+          }
+          ListEmptyComponent={
+            <Text style={{ fontSize: 14, fontFamily: fontFamily.semibold, color: colors.textMuted, paddingVertical: spacing.xl, textAlign: 'center' }}>
+              {messageVide}
+            </Text>
+          }
         />
-      </View>
+      )}
+
+      {lecteurActif ? (
+        <View style={{ marginBottom: insets.bottom + spacing.s10 }}>
+          <MiniPlayer onPress={() => router.push('/(app)/player')} />
+        </View>
+      ) : null}
     </View>
   );
 }

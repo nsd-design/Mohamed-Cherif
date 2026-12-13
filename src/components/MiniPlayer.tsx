@@ -2,33 +2,39 @@ import { Image } from 'expo-image';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { cheickPhoto } from '@/data/mock';
 import { fr } from '@/i18n';
+import { basculerLecture, SAUT_SEC, sauter } from '@/services/audio/player';
+import { useLecteur } from '@/stores/lecteur';
 import { darkColors, lightColors, useTheme, whiteOverlays } from '@/theme';
+import { cheickPhoto } from '@/theme/brand';
 
-import { NextTrack, Pause } from './Icon';
+import { Pause, PlayLarge, SkipForward15 } from './Icon';
 
 type Props = {
-  titre: string;
-  progression: number; // 0..1
   onPress?: () => void;
-  onTogglePlay?: () => void;
-  onNext?: () => void;
 };
 
 /**
- * Mini-lecteur persistant : barre sombre #17201B dans les deux thèmes
- * (DESIGN-SYSTEM.md §3). Tap → ouvre l'écran Lecture.
+ * Mini-lecteur persistant : barre sombre dans les deux thèmes (DESIGN-SYSTEM.md §3),
+ * synchronisé avec le service audio unique. Tap → ouvre l'écran Lecture.
  */
-export function MiniPlayer({ titre, progression, onPress, onTogglePlay, onNext }: Props) {
-  const { colors, radii, fontFamily, spacing, shadows } = useTheme();
-  const pct = `${Math.max(0, Math.min(1, progression)) * 100}%` as const;
+export function MiniPlayer({ onPress }: Props) {
+  const { radii, fontFamily, spacing, shadows, colors } = useTheme();
+  const preche = useLecteur((s) => s.preche);
+  const statut = useLecteur((s) => s.statut);
+  const positionSec = useLecteur((s) => s.positionSec);
+  const dureeSec = useLecteur((s) => s.dureeSec);
+
+  if (!preche) return null;
+
+  const progression = dureeSec > 0 ? Math.max(0, Math.min(1, positionSec / dureeSec)) : 0;
+  const enLecture = statut === 'lecture' || statut === 'chargement';
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${fr.player.nowPlaying} : ${titre}`}
+      accessibilityLabel={`${fr.player.nowPlaying} : ${preche.titre}`}
       style={[
         {
           flexDirection: 'row',
@@ -44,13 +50,14 @@ export function MiniPlayer({ titre, progression, onPress, onTogglePlay, onNext }
       ]}
     >
       <Image
-        source={cheickPhoto}
+        source={preche.couvertureUrl ? { uri: preche.couvertureUrl } : cheickPhoto}
+        placeholder={cheickPhoto}
         style={{ width: 40, height: 40, borderRadius: 10 }}
         contentFit="cover"
       />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={{ fontSize: 13, fontFamily: fontFamily.bold, color: lightColors.onPrimary }}>
-          {titre}
+          {preche.titre}
         </Text>
         <View
           style={{
@@ -61,19 +68,24 @@ export function MiniPlayer({ titre, progression, onPress, onTogglePlay, onNext }
             overflow: 'hidden',
           }}
         >
-          <View style={{ height: 3, width: pct, borderRadius: radii.pill, backgroundColor: darkColors.primary }} />
+          <View style={{ height: 3, width: `${progression * 100}%`, borderRadius: radii.pill, backgroundColor: darkColors.primary }} />
         </View>
       </View>
       <Pressable
-        onPress={onTogglePlay}
+        onPress={() => void basculerLecture()}
         hitSlop={12}
         accessibilityRole="button"
-        accessibilityLabel={fr.player.pause}
+        accessibilityLabel={enLecture ? fr.player.pause : fr.player.play}
       >
-        <Pause size={22} color={lightColors.onPrimary} />
+        {enLecture ? <Pause size={22} color={lightColors.onPrimary} /> : <PlayLarge size={22} color={lightColors.onPrimary} />}
       </Pressable>
-      <Pressable onPress={onNext} hitSlop={12} accessibilityRole="button" accessibilityLabel={fr.player.next}>
-        <NextTrack size={22} color={lightColors.onPrimary} />
+      <Pressable
+        onPress={() => void sauter(SAUT_SEC)}
+        hitSlop={12}
+        accessibilityRole="button"
+        accessibilityLabel={fr.player.forward15}
+      >
+        <SkipForward15 size={22} color={lightColors.onPrimary} />
       </Pressable>
     </Pressable>
   );

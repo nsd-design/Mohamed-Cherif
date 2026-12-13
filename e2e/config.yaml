@@ -5,6 +5,5 @@ executionOrder:
   continueOnFailure: true
   flowsOrder:
     - 01-connexion-otp
-    - 02-lecture
     - 03-filtres
     - 04-abonnement

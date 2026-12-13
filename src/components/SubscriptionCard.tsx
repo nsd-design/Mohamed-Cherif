@@ -6,11 +6,13 @@ import { useTheme, whiteOverlays } from '@/theme';
 
 type Props = {
   planLabel: string;
+  /** Libellé de statut déjà traduit (ACTIF / EXPIRÉ). */
+  statut: string;
   renouvellement: string;
 };
 
 /** Carte d'abonnement du profil : fond primary, cercle décoratif, badge statut (DESIGN-SYSTEM.md §3). */
-export function SubscriptionCard({ planLabel, renouvellement }: Props) {
+export function SubscriptionCard({ planLabel, statut, renouvellement }: Props) {
   const { colors, radii, fontFamily, spacing } = useTheme();
 
   return (
@@ -47,7 +49,7 @@ export function SubscriptionCard({ planLabel, renouvellement }: Props) {
           }}
         >
           <Text style={{ fontSize: 11, fontFamily: fontFamily.extrabold, color: colors.onPrimary }}>
-            {fr.profile.statusActive}
+            {statut}
           </Text>
         </View>
       </View>

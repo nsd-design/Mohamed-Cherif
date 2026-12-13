@@ -56,3 +56,12 @@ export function formatDuree(minutes: number): string {
   const m = minutes % 60;
   return m === 0 ? `${h} h` : `${h} h ${m.toString().padStart(2, '0')}`;
 }
+
+/** secondes → « 12:34 » ou « 1:02:05 » (temps écoulé / restant du lecteur). */
+export function formatChrono(secondes: number): string {
+  const total = Math.max(0, Math.floor(Number.isFinite(secondes) ? secondes : 0));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = (total % 60).toString().padStart(2, '0');
+  return h > 0 ? `${h}:${m.toString().padStart(2, '0')}:${s}` : `${m}:${s}`;
+}

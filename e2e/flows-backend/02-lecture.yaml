@@ -1,0 +1,25 @@
+# Lecture réelle d'un prêche (HLS AES-128) : nécessite un back-end joignable
+# (EXPO_PUBLIC_API_URL) avec au moins un prêche gratuit publié et encodé (ffmpeg).
+# Non exécuté par la CI tant qu'aucun back-end de recette n'existe.
+appId: ${APP_ID}
+name: Lecture d'un prêche
+tags: [player, backend]
+---
+- runFlow: ../flows/01-connexion-otp.yaml
+- extendedWaitUntil:
+    visible: ".*enregistrements"
+    timeout: 20000
+- tapOn:
+    text: ".*min.*"
+    index: 0
+- extendedWaitUntil:
+    visible: "Lecture en cours"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Pause"
+    timeout: 20000
+- tapOn: "Avancer de 15 secondes"
+- tapOn: "Reculer de 15 secondes"
+- tapOn: "Vitesse de lecture.*"
+- tapOn: "Fermer"
+- assertVisible: "Prêches"

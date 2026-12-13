@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["McPlayerModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.mcplayer.McPlayerModule"]
+  }
+}

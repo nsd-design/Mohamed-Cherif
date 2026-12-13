@@ -6,26 +6,55 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
 import { ChevronRight, Contrast, Download, Heart, Help } from '@/components/Icon';
+import { PrimaryButton } from '@/components/PrimaryButton';
+import { Skeleton } from '@/components/Skeleton';
 import { SubscriptionCard } from '@/components/SubscriptionCard';
-import { formatDate, fr } from '@/i18n';
-import { logout } from '@/services/auth/session';
+import { useMoi, usePreches } from '@/hooks/useCatalogue';
+import { formatDate, formatTelephoneGN, fr } from '@/i18n';
+import { deconnecter } from '@/services/auth/deconnexion';
+import { prechesTelecharges, useTelechargements } from '@/stores/telechargements';
 import { useTheme } from '@/theme';
+import type { SubscriptionInfo } from '@/types/api';
+
+function libellePlan(planCode: string): string {
+  if (planCode === 'ANNUAL') return fr.profile.yearlyPlan;
+  if (planCode === 'MONTHLY') return fr.profile.monthlyPlan;
+  return fr.profile.otherPlan;
+}
+
+function echeance(s: SubscriptionInfo): string {
+  const date = new Date(s.expiresAt);
+  if (Number.isNaN(date.getTime())) return '';
+  return `${s.status === 'ACTIVE' ? fr.profile.renewalPrefix : fr.profile.expiredPrefix}${formatDate(date)}`;
+}
+
+function initiales(nom: string | null): string | undefined {
+  const mots = (nom ?? '').trim().split(/\s+/).filter(Boolean);
+  if (mots.length === 0) return undefined;
+  return mots.slice(0, 2).map((m) => m[0].toLocaleUpperCase('fr')).join('');
+}
 
 export default function ProfileScreen() {
   const { colors, fontFamily, spacing, radii, scheme, toggle } = useTheme();
   const insets = useSafeAreaInsets();
+  const moi = useMoi();
+  const favoris = usePreches('favorites', '');
+  const nbTelecharges = useTelechargements((s) => prechesTelecharges(s.parId).length);
+  const nbFavoris = favoris.data?.pages[0]?.total;
+  const abonnement = moi.data?.subscription ?? null;
+  const telephone = moi.data ? `+224 ${formatTelephoneGN(moi.data.phone)}` : '';
 
   const iconColor = colors.primary;
   const lignes = [
-    { id: 'downloads', titre: fr.profile.rowDownloads, valeur: '12', icon: <Download size={16} color={iconColor} />, onPress: undefined as (() => void) | undefined },
-    { id: 'favorites', titre: fr.profile.rowFavorites, valeur: '8', icon: <Heart size={15} color={iconColor} />, onPress: undefined },
+    { id: 'downloads', titre: fr.profile.rowDownloads, valeur: String(nbTelecharges), icon: <Download size={16} color={iconColor} />, onPress: undefined as (() => void) | undefined },
+    { id: 'favorites', titre: fr.profile.rowFavorites, valeur: nbFavoris != null ? String(nbFavoris) : '', icon: <Heart size={15} color={iconColor} />, onPress: undefined },
     { id: 'theme', titre: fr.profile.rowTheme, valeur: scheme === 'dark' ? fr.profile.themeDark : fr.profile.themeLight, icon: <Contrast size={16} color={iconColor} />, onPress: toggle },
     { id: 'help', titre: fr.profile.rowHelp, valeur: '', icon: <Help size={16} color={iconColor} />, onPress: undefined },
   ];
 
   const seDeconnecter = async () => {
     // Révocation serveur du refresh puis purge locale, même en cas d'échec réseau.
-    await logout();
+    await deconnecter();
     router.replace('/(auth)/connexion');
   };
 
@@ -47,22 +76,53 @@ export default function ProfileScreen() {
         </Text>
 
         <View style={{ alignItems: 'center', marginTop: spacing.sm }}>
-          <Avatar size={80} initials="AD" />
-          <Text style={{ fontSize: 20, fontFamily: fontFamily.extrabold, color: colors.text, marginTop: spacing.s14 }}>
-            Aïssata Diallo
-          </Text>
-          <Text style={{ fontSize: 13, fontFamily: fontFamily.semibold, color: colors.textMuted, marginTop: 4 }}>
-            +224 620 12 34 56
-          </Text>
+          <Avatar size={80} initials={initiales(moi.data?.displayName ?? null)} />
+          {moi.isPending ? (
+            <View style={{ alignItems: 'center', gap: spacing.sm, marginTop: spacing.s14 }}>
+              <Skeleton width={160} height={20} />
+              <Skeleton width={120} height={13} />
+            </View>
+          ) : (
+            <>
+              <Text style={{ fontSize: 20, fontFamily: fontFamily.extrabold, color: colors.text, marginTop: spacing.s14 }}>
+                {moi.data?.displayName || fr.profile.userFallback}
+              </Text>
+              {telephone ? (
+                <Text style={{ fontSize: 13, fontFamily: fontFamily.semibold, color: colors.textMuted, marginTop: 4 }}>
+                  {telephone}
+                </Text>
+              ) : null}
+            </>
+          )}
         </View>
 
         <View style={{ marginTop: spacing.md + 2 }}>
-          <Pressable onPress={() => router.push('/(app)/subscription')} accessibilityRole="button" accessibilityLabel={fr.profile.subscription}>
-            <SubscriptionCard
-              planLabel={fr.profile.yearlyPlan}
-              renouvellement={`${fr.profile.renewalPrefix}${formatDate(new Date(2027, 2, 12))}`}
-            />
-          </Pressable>
+          {moi.isPending ? (
+            <Skeleton height={112} radius={radii.card} />
+          ) : abonnement ? (
+            <Pressable onPress={() => router.push('/(app)/subscription')} accessibilityRole="button" accessibilityLabel={fr.profile.subscription}>
+              <SubscriptionCard
+                planLabel={libellePlan(abonnement.planCode)}
+                statut={abonnement.status === 'ACTIVE' ? fr.profile.statusActive : fr.profile.statusExpired}
+                renouvellement={echeance(abonnement)}
+              />
+            </Pressable>
+          ) : (
+            <View
+              style={{
+                backgroundColor: colors.surface,
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: radii.card,
+                padding: spacing.md,
+                gap: spacing.s12,
+              }}
+            >
+              <Text style={{ fontSize: 15, fontFamily: fontFamily.extrabold, color: colors.text }}>{fr.profile.noSubscription}</Text>
+              <Text style={{ fontSize: 13, fontFamily: fontFamily.semibold, color: colors.textMuted }}>{fr.profile.noSubscriptionHint}</Text>
+              <PrimaryButton label={fr.profile.subscribe} onPress={() => router.push('/(app)/subscription')} />
+            </View>
+          )}
         </View>
 
         <View

@@ -3,8 +3,7 @@ appId: ${APP_ID}
 name: Connexion et OTP
 tags: [auth]
 ---
-- launchApp:
-    clearState: true
+- runFlow: ../subflows/ouvrir-app.yaml
 - extendedWaitUntil:
     visible: "Recevoir le code"
     timeout: 60000
