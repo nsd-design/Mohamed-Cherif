@@ -1,6 +1,7 @@
 export { fr, type FrStrings } from './fr';
 export {
   chiffresTelephoneGN,
+  formatChrono,
   formatDate,
   formatDuree,
   formatGNF,

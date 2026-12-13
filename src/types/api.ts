@@ -65,8 +65,67 @@ export interface ContentKeyResponse {
 }
 
 export interface StreamResponse {
-  /** Manifeste HLS ; les segments sont en chemin relatif, à côté du manifeste. */
+  /**
+   * URL ABSOLUE et SIGNÉE du manifeste (15 min) : à passer telle quelle au lecteur, sans
+   * Authorization, et à redemander à chaque lecture. Les segments y sont des URL signées (6 h).
+   */
   manifestUrl: string;
   keyId: string;
   encrypted: boolean;
+}
+
+// ─── Enveloppes & catalogue (API-MOBILE.md §3, §5.3, §7) ──────────────────
+export type PrayerAccess = 'FREE' | 'PREMIUM';
+export type UserStatus = 'ACTIVE' | 'BLOCKED';
+export type SubscriptionStatus = 'ACTIVE' | 'EXPIRED';
+
+export interface PageResponse<T> {
+  content: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface CatalogItem {
+  id: string;
+  title: string;
+  theme: string | null;
+  recordedOn: string | null;
+  durationSec: number;
+  access: PrayerAccess;
+  coverUrl: string | null;
+  playCount: number;
+  favorite: boolean;
+  entitled: boolean;
+}
+
+export interface CatalogDetail extends CatalogItem {
+  language: string | null;
+  description: string | null;
+  publishedAt: string | null;
+  positionSec: number;
+}
+
+export interface ProgressRequest {
+  positionSec: number;
+  listenedSec: number;
+}
+
+// ─── Profil ──────────────────────────────────────────────────────────────
+export interface SubscriptionInfo {
+  planCode: string;
+  status: SubscriptionStatus;
+  startedAt: string;
+  expiresAt: string;
+}
+
+export interface MeResponse {
+  id: string;
+  phone: string;
+  displayName: string | null;
+  status: UserStatus;
+  registeredAt: string;
+  subscription: SubscriptionInfo | null;
+  deviceCount: number;
 }

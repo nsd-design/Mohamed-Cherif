@@ -21,6 +21,9 @@ jest.mock('expo-secure-store', () => {
   };
 });
 
+jest.mock('expo-file-system', () => require('./tests/mocks/expoFileSystem'));
+jest.mock('./modules/mc-player', () => require('./tests/mocks/mcPlayer'));
+
 jest.mock('expo-screen-capture', () => ({
   preventScreenCaptureAsync: jest.fn(async () => {}),
   allowScreenCaptureAsync: jest.fn(async () => {}),
@@ -30,5 +33,6 @@ beforeEach(() => {
   const secureStore = jest.requireMock('expo-secure-store');
   secureStore.__store.clear();
   secureStore.__options.clear();
+  jest.requireMock('expo-file-system').__reinitialiser();
   global.fetch = jest.fn(() => Promise.reject(new Error('fetch non mocké')));
 });

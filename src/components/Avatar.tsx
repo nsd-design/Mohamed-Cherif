@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import React from 'react';
 import { Text, View } from 'react-native';
 
-import { cheickPhoto } from '@/data/mock';
+import { cheickPhoto } from '@/theme/brand';
 import { useTheme } from '@/theme';
 
 type Props = {
