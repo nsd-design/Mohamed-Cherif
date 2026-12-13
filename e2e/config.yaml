@@ -1,0 +1,10 @@
+# Ordre d'exécution : la connexion est aussi réutilisée par les autres flux.
+flows:
+  - "flows/*"
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - 01-connexion-otp
+    - 02-lecture
+    - 03-filtres
+    - 04-abonnement

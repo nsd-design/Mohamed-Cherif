@@ -54,6 +54,25 @@ export const darkColors: ColorTokens = {
   onPrimary: '#0E1511',
 };
 
+/**
+ * Couleurs de marque des moyens de paiement (DESIGN-SYSTEM.md §4, ligne moyen
+ * de paiement). Réservées aux logos Orange Money / MTN MoMo : jamais un accent d'UI.
+ */
+export const paymentBrandColors = {
+  orangeMoney: { bg: '#FF7900', fg: lightColors.onPrimary },
+  mtnMomo: { bg: '#FFCC00', fg: lightColors.text },
+} as const;
+
+/** Voiles blancs translucides posés sur fond sombre ou primary (mini-lecteur, carte abonnement). */
+export const whiteOverlays = {
+  subtle: 'rgba(255,255,255,0.08)',
+  medium: 'rgba(255,255,255,0.18)',
+  track: 'rgba(255,255,255,0.2)',
+} as const;
+
+/** Anneau radio / chevron inactif (DESIGN-SYSTEM.md §4). */
+export const inactiveRing = '#C9CCC7';
+
 /** Familles Manrope chargées via @expo-google-fonts/manrope. */
 export const fontFamily = {
   regular: 'Manrope_400Regular',

@@ -1,0 +1,17 @@
+# Mises à jour de sécurité : les PR ciblent develop (jamais main directement).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      expo:
+        patterns: ['expo', 'expo-*', '@expo/*', 'jest-expo', 'react-native', 'react-native-*', '@react-native/*']
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: monthly

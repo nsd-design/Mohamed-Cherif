@@ -41,3 +41,8 @@ example
 # generated native folders
 /ios
 /android
+
+# tests / CI
+coverage/
+e2e-report.xml
+metro.log

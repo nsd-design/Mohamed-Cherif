@@ -1,0 +1,5 @@
+# Scripts exécutés sous Linux (CI) et par Git : toujours en LF.
+*.sh text eol=lf
+.githooks/* text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf

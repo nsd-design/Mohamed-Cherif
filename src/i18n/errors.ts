@@ -27,6 +27,8 @@ export const erreursApi: Record<string, string> = {
 export const erreurGenerique = 'Une erreur est survenue. Réessayez.';
 
 export function messageErreur(code: string | null | undefined): string {
-  if (!code) return erreurGenerique;
-  return erreursApi[code] ?? erreurGenerique;
+  // Propriété propre uniquement : un code comme `constructor` ou `__proto__` ne
+  // doit jamais remonter une valeur héritée d'Object.prototype à la place d'un libellé.
+  if (!code || !Object.prototype.hasOwnProperty.call(erreursApi, code)) return erreurGenerique;
+  return erreursApi[code];
 }

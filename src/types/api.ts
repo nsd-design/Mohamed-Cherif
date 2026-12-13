@@ -50,6 +50,11 @@ export interface LogoutRequest {
   refreshToken: string;
 }
 
+/** `POST /auth/refresh` — rotation : le refresh renvoyé remplace l'ancien. */
+export interface RefreshRequest {
+  refreshToken: string;
+}
+
 // ─── Lecture protégée (HLS AES-128) ──────────────────────────────────────
 export interface ContentKeyResponse {
   keyId: string;

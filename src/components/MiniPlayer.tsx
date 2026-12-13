@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { cheickPhoto } from '@/data/mock';
 import { fr } from '@/i18n';
-import { useTheme } from '@/theme';
+import { darkColors, lightColors, useTheme, whiteOverlays } from '@/theme';
 
 import { NextTrack, Pause } from './Icon';
 
@@ -49,19 +49,19 @@ export function MiniPlayer({ titre, progression, onPress, onTogglePlay, onNext }
         contentFit="cover"
       />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={1} style={{ fontSize: 13, fontFamily: fontFamily.bold, color: '#FFFFFF' }}>
+        <Text numberOfLines={1} style={{ fontSize: 13, fontFamily: fontFamily.bold, color: lightColors.onPrimary }}>
           {titre}
         </Text>
         <View
           style={{
             height: 3,
             borderRadius: radii.pill,
-            backgroundColor: 'rgba(255,255,255,0.2)',
+            backgroundColor: whiteOverlays.track,
             marginTop: 6,
             overflow: 'hidden',
           }}
         >
-          <View style={{ height: 3, width: pct, borderRadius: radii.pill, backgroundColor: '#35A46C' }} />
+          <View style={{ height: 3, width: pct, borderRadius: radii.pill, backgroundColor: darkColors.primary }} />
         </View>
       </View>
       <Pressable
@@ -70,10 +70,10 @@ export function MiniPlayer({ titre, progression, onPress, onTogglePlay, onNext }
         accessibilityRole="button"
         accessibilityLabel={fr.player.pause}
       >
-        <Pause size={22} color="#FFFFFF" />
+        <Pause size={22} color={lightColors.onPrimary} />
       </Pressable>
       <Pressable onPress={onNext} hitSlop={12} accessibilityRole="button" accessibilityLabel={fr.player.next}>
-        <NextTrack size={22} color="#FFFFFF" />
+        <NextTrack size={22} color={lightColors.onPrimary} />
       </Pressable>
     </Pressable>
   );

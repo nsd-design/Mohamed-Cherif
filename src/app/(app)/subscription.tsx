@@ -10,7 +10,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { formatGNF, fr } from '@/i18n';
 import { payment } from '@/services/payment/cinetpay';
-import { useTheme } from '@/theme';
+import { paymentBrandColors, useTheme } from '@/theme';
 import type { MoyenPaiement, PlanType } from '@/types';
 
 const PRIX: Record<PlanType, number> = { mensuel: 10000, annuel: 100000 };
@@ -72,13 +72,13 @@ export default function SubscriptionScreen() {
         <View style={{ gap: spacing.s10, marginTop: spacing.s12 }}>
           <PaymentMethodRow
             label={fr.subscription.orangeMoney}
-            logo={{ kind: 'text', label: 'OM', bg: '#FF7900', fg: '#FFFFFF' }}
+            logo={{ kind: 'text', label: 'OM', ...paymentBrandColors.orangeMoney }}
             selected={moyen === 'orange_money'}
             onPress={() => setMoyen('orange_money')}
           />
           <PaymentMethodRow
             label={fr.subscription.mtnMomo}
-            logo={{ kind: 'text', label: 'MoMo', bg: '#FFCC00', fg: '#17201B' }}
+            logo={{ kind: 'text', label: 'MoMo', ...paymentBrandColors.mtnMomo }}
             selected={moyen === 'mtn_momo'}
             onPress={() => setMoyen('mtn_momo')}
           />

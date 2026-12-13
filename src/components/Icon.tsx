@@ -1,4 +1,5 @@
 import React from 'react';
+import { inactiveRing, lightColors } from '@/theme/tokens';
 import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 /**
@@ -10,7 +11,7 @@ export type IconProps = {
   color?: string;
 };
 
-export function ChevronDown({ size = 22, color = '#17201B' }: IconProps) {
+export function ChevronDown({ size = 22, color = lightColors.text }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path d="M6 9l6 6 6-6" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
@@ -18,7 +19,7 @@ export function ChevronDown({ size = 22, color = '#17201B' }: IconProps) {
   );
 }
 
-export function ChevronLeft({ size = 18, color = '#17201B' }: IconProps) {
+export function ChevronLeft({ size = 18, color = lightColors.text }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path d="M15 18l-6-6 6-6" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
@@ -26,7 +27,7 @@ export function ChevronLeft({ size = 18, color = '#17201B' }: IconProps) {
   );
 }
 
-export function ChevronRight({ size = 16, color = '#C9CCC7' }: IconProps) {
+export function ChevronRight({ size = 16, color = inactiveRing }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path d="M9 6l6 6-6 6" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
@@ -34,7 +35,7 @@ export function ChevronRight({ size = 16, color = '#C9CCC7' }: IconProps) {
   );
 }
 
-export function DotsVertical({ size = 22, color = '#17201B' }: IconProps) {
+export function DotsVertical({ size = 22, color = lightColors.text }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill={color}>
       <Circle cx={12} cy={5} r={1.8} />
@@ -44,7 +45,7 @@ export function DotsVertical({ size = 22, color = '#17201B' }: IconProps) {
   );
 }
 
-export function Search({ size = 18, color = '#9AA39D' }: IconProps) {
+export function Search({ size = 18, color = lightColors.textFaint }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Circle cx={11} cy={11} r={7} stroke={color} strokeWidth={2} strokeLinecap="round" />
@@ -53,7 +54,7 @@ export function Search({ size = 18, color = '#9AA39D' }: IconProps) {
   );
 }
 
-export function Check({ size = 18, color = '#0E7A45' }: IconProps) {
+export function Check({ size = 18, color = lightColors.primary }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path d="M20 6L9 17l-5-5" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
@@ -61,7 +62,7 @@ export function Check({ size = 18, color = '#0E7A45' }: IconProps) {
   );
 }
 
-export function Play({ size = 14, color = '#0E7A45' }: IconProps) {
+export function Play({ size = 14, color = lightColors.primary }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill={color}>
       <Path d="M8 5.5v13l11-6.5-11-6.5z" />
@@ -69,7 +70,7 @@ export function Play({ size = 14, color = '#0E7A45' }: IconProps) {
   );
 }
 
-export function Pause({ size = 22, color = '#FFFFFF' }: IconProps) {
+export function Pause({ size = 22, color = lightColors.onPrimary }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill={color}>
       <Rect x={6} y={4} width={4.2} height={16} rx={1.6} />
@@ -78,7 +79,7 @@ export function Pause({ size = 22, color = '#FFFFFF' }: IconProps) {
   );
 }
 
-export function Volume({ size = 20, color = '#17201B' }: IconProps) {
+export function Volume({ size = 20, color = lightColors.text }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path d="M11 5L6 9H3v6h3l5 4V5z" fill={color} />
@@ -87,7 +88,7 @@ export function Volume({ size = 20, color = '#17201B' }: IconProps) {
   );
 }
 
-export function Heart({ size = 21, color = '#0E7A45', filled = true }: IconProps & { filled?: boolean }) {
+export function Heart({ size = 21, color = lightColors.primary, filled = true }: IconProps & { filled?: boolean }) {
   const d = 'M12 21s-7.5-4.6-9.5-9A5.4 5.4 0 0112 6.5 5.4 5.4 0 0121.5 12c-2 4.4-9.5 9-9.5 9z';
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -97,7 +98,7 @@ export function Heart({ size = 21, color = '#0E7A45', filled = true }: IconProps
 }
 
 /** Reculer de 15 s : flèche circulaire anti-horaire + « 15 ». */
-export function SkipBack15({ size = 22, color = '#17201B' }: IconProps) {
+export function SkipBack15({ size = 22, color = lightColors.text }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path d="M3 12a9 9 0 109-9" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
@@ -110,7 +111,7 @@ export function SkipBack15({ size = 22, color = '#17201B' }: IconProps) {
 }
 
 /** Avancer de 15 s : flèche circulaire horaire + « 15 ». */
-export function SkipForward15({ size = 22, color = '#17201B' }: IconProps) {
+export function SkipForward15({ size = 22, color = lightColors.text }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path d="M21 12a9 9 0 11-9-9" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
@@ -123,7 +124,7 @@ export function SkipForward15({ size = 22, color = '#17201B' }: IconProps) {
 }
 
 /** Piste précédente : triangle gauche + barre. */
-export function PrevTrack({ size = 34, color = '#17201B' }: IconProps) {
+export function PrevTrack({ size = 34, color = lightColors.text }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill={color}>
       <Path d="M18 5v14l-9-7 9-7z" />
@@ -133,7 +134,7 @@ export function PrevTrack({ size = 34, color = '#17201B' }: IconProps) {
 }
 
 /** Piste suivante : triangle droit + barre. */
-export function NextTrack({ size = 34, color = '#17201B' }: IconProps) {
+export function NextTrack({ size = 34, color = lightColors.text }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill={color}>
       <Path d="M6 5v14l9-7-9-7z" />
@@ -143,7 +144,7 @@ export function NextTrack({ size = 34, color = '#17201B' }: IconProps) {
 }
 
 /** Gros bouton play (icône blanche sur cercle primary). */
-export function PlayLarge({ size = 30, color = '#FFFFFF' }: IconProps) {
+export function PlayLarge({ size = 30, color = lightColors.onPrimary }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill={color}>
       <Path d="M8 5.5v13l11-6.5-11-6.5z" />
@@ -151,7 +152,7 @@ export function PlayLarge({ size = 30, color = '#FFFFFF' }: IconProps) {
   );
 }
 
-export function Download({ size = 16, color = '#0E7A45' }: IconProps) {
+export function Download({ size = 16, color = lightColors.primary }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path d="M12 3v12" stroke={color} strokeWidth={2.2} strokeLinecap="round" />
@@ -161,7 +162,7 @@ export function Download({ size = 16, color = '#0E7A45' }: IconProps) {
   );
 }
 
-export function Contrast({ size = 16, color = '#0E7A45' }: IconProps) {
+export function Contrast({ size = 16, color = lightColors.primary }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={2} />
@@ -170,7 +171,7 @@ export function Contrast({ size = 16, color = '#0E7A45' }: IconProps) {
   );
 }
 
-export function Help({ size = 16, color = '#0E7A45' }: IconProps) {
+export function Help({ size = 16, color = lightColors.primary }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={2} />
@@ -180,7 +181,7 @@ export function Help({ size = 16, color = '#0E7A45' }: IconProps) {
   );
 }
 
-export function Card({ size = 20, color = '#FFFFFF' }: IconProps) {
+export function Card({ size = 20, color = lightColors.onPrimary }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Rect x={3} y={6} width={18} height={13} rx={2.5} stroke={color} strokeWidth={2} />

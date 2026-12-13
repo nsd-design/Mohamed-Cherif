@@ -1,0 +1,26 @@
+# Connexion par téléphone (+224) puis OTP 4 chiffres → liste des prêches.
+appId: ${APP_ID}
+name: Connexion et OTP
+tags: [auth]
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Recevoir le code"
+    timeout: 60000
+- assertVisible: "+224"
+- tapOn: "620 12 34 56" # placeholder du champ numéro
+- inputText: "620123456"
+- hideKeyboard
+- tapOn: "Recevoir le code"
+- assertVisible: "Entrez le code"
+- tapOn: "Code de vérification à quatre chiffres"
+- inputText: "1234"
+- hideKeyboard
+- tapOn: "Vérifier"
+- extendedWaitUntil:
+    visible: "Prêches"
+    timeout: 15000
+- assertVisible: "Tous"
+- assertVisible: "Favoris"
+- assertVisible: "Téléchargés"

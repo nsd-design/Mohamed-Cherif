@@ -43,7 +43,49 @@ export type ApiRequest = {
   query?: Record<string, string>;
 };
 
+/**
+ * Chemin relatif d'API autorisé : `/segment/segment…` uniquement.
+ * Refuse URL absolue, `//hote` (protocol-relative), `\`, `..`, retours chariot
+ * et caractères de contrôle : le Bearer ne doit jamais partir vers un autre
+ * hôte (exfiltration de jeton) ni permettre une injection d'en-tête.
+ */
+const CHEMIN_SUR = /^\/[A-Za-z0-9._~%\-/]*$/;
+
+export function assertCheminSur(path: string): void {
+  if (
+    !CHEMIN_SUR.test(path) ||
+    path.startsWith('//') ||
+    path.split('/').some((segment) => segment === '..' || segment === '.')
+  ) {
+    throw new ApiError(0, 'malformed');
+  }
+}
+
+/**
+ * Encode une valeur (saisie, identifiant) en segment de chemin, strictement :
+ * `encodeURIComponent` laisse passer `! ' ( ) *`, encodés ici aussi pour qu'aucune
+ * saisie (ex. `admin'--`) n'atteigne le serveur sous forme brute.
+ */
+export function encoderSegment(valeur: string): string {
+  return encodeURIComponent(valeur).replace(
+    /[!'()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+}
+
+/** Code d'erreur stable attendu du serveur ; tout le reste devient `internal`. */
+const CODE_ERREUR = /^[a-z0-9-]{1,64}$/;
+
+/** Hors développement, l'API doit être servie en HTTPS (pas de jeton en clair sur le réseau). */
+function assertTransportSur(): void {
+  if (!__DEV__ && API_BASE_URL.length > 0 && !API_BASE_URL.startsWith('https://')) {
+    throw new ApiError(0, NETWORK_ERROR_CODE);
+  }
+}
+
 export async function apiFetch<T>(path: string, req: ApiRequest = {}): Promise<T> {
+  assertCheminSur(path);
+  assertTransportSur();
   const qs = req.query ? `?${new URLSearchParams(req.query).toString()}` : '';
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (req.body !== undefined) headers['Content-Type'] = 'application/json';
@@ -55,6 +97,9 @@ export async function apiFetch<T>(path: string, req: ApiRequest = {}): Promise<T
       method: req.method ?? 'GET',
       headers,
       body: req.body !== undefined ? JSON.stringify(req.body) : undefined,
+      // Anti-CSRF : aucune authentification ambiante (cookie) n'est jamais
+      // envoyée ; seule l'en-tête Authorization explicite authentifie.
+      credentials: 'omit',
     });
   } catch {
     throw new ApiError(0, NETWORK_ERROR_CODE);
@@ -64,7 +109,7 @@ export async function apiFetch<T>(path: string, req: ApiRequest = {}): Promise<T
     let code = 'internal';
     try {
       const problem = (await res.json()) as Partial<ProblemDetail>;
-      if (typeof problem.code === 'string' && problem.code.length > 0) code = problem.code;
+      if (typeof problem.code === 'string' && CODE_ERREUR.test(problem.code)) code = problem.code;
     } catch {
       // Corps illisible : on garde le code générique.
     }
@@ -76,5 +121,7 @@ export async function apiFetch<T>(path: string, req: ApiRequest = {}): Promise<T
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
-// STUB restant (skill auth-otp) : sur 401 `unauthorized`, tenter /auth/refresh
-// puis rejouer ; si le refresh échoue, retour à l'écran de connexion.
+/** Vrai si l'erreur signifie « jeton d'accès absent ou expiré » (et non un mauvais code OTP). */
+export function estSessionExpiree(e: unknown): boolean {
+  return e instanceof ApiError && e.status === 401 && e.code === 'unauthorized';
+}

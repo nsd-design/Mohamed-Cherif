@@ -1,0 +1,10 @@
+#!/bin/sh
+# Refuse tout push direct vers main : main n'évolue que par pull request depuis develop.
+# Filet de sécurité local ; la règle est imposée côté GitHub (protection de branche).
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "Push direct vers main refusé : ouvrez une pull request develop -> main." >&2
+    exit 1
+  fi
+done
+exit 0

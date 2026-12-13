@@ -1,5 +1,5 @@
-import { ApiError, apiFetch, NETWORK_ERROR_CODE } from '@/services/api/client';
-import { getAccessToken, getDeviceId } from '@/services/auth/session';
+import { ApiError, apiFetch, encoderSegment, NETWORK_ERROR_CODE } from '@/services/api/client';
+import { getDeviceId, withSession } from '@/services/auth/session';
 import type { ContentKeyResponse, StreamResponse } from '@/types/api';
 
 import { deleteCachedKey, getCachedKey, putCachedKey } from './keyCache';
@@ -44,11 +44,13 @@ function decodeKey(base64: string): Uint8Array {
 }
 
 async function fetchKey(prayerId: string): Promise<ContentKeyResponse> {
-  const [accessToken, deviceId] = await Promise.all([getAccessToken(), getDeviceId()]);
-  return apiFetch<ContentKeyResponse>(`/prayers/${encodeURIComponent(prayerId)}/key`, {
-    accessToken,
-    query: { deviceId },
-  });
+  const deviceId = await getDeviceId();
+  return withSession((accessToken) =>
+    apiFetch<ContentKeyResponse>(`/prayers/${encoderSegment(prayerId)}/key`, {
+      accessToken,
+      query: { deviceId },
+    }),
+  );
 }
 
 /** Résout l'URI `mckey://` du manifeste en 16 octets de clé AES-128. */
@@ -84,6 +86,7 @@ export async function resolveContentKey(uri: string): Promise<Uint8Array> {
 
 /** Référence du manifeste HLS (`manifestUrl`) et `keyId` attendu. */
 export async function getStream(prayerId: string): Promise<StreamResponse> {
-  const accessToken = await getAccessToken();
-  return apiFetch<StreamResponse>(`/prayers/${encodeURIComponent(prayerId)}/stream`, { accessToken });
+  return withSession((accessToken) =>
+    apiFetch<StreamResponse>(`/prayers/${encoderSegment(prayerId)}/stream`, { accessToken }),
+  );
 }
