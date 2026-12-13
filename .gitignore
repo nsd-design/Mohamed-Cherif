@@ -46,3 +46,7 @@ example
 coverage/
 e2e-report.xml
 metro.log
+
+# Sorties de build des modules natifs locaux
+modules/*/android/build/
+modules/*/android/.cxx/
