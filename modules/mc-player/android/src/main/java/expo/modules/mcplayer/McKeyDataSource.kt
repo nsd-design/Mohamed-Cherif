@@ -3,7 +3,6 @@ package expo.modules.mcplayer
 import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.BaseDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSourceException
 import androidx.media3.datasource.DataSpec
@@ -21,7 +20,7 @@ class CleIndisponibleException : IOException("cle-indisponible")
  *    d'authentification : la signature de l'URL porte l'autorisation.
  */
 @UnstableApi
-class McKeyDataSource(private val amont: DataSource) : BaseDataSource(false) {
+class McKeyDataSource(private val amont: DataSource) : DataSource {
   private var cle: ByteArray? = null
   private var lecture = 0
   private var uri: Uri? = null
@@ -30,12 +29,10 @@ class McKeyDataSource(private val amont: DataSource) : BaseDataSource(false) {
   override fun open(dataSpec: DataSpec): Long {
     uri = dataSpec.uri
     if (dataSpec.uri.scheme == SCHEMA) {
-      transferInitializing(dataSpec)
       val prayerId = dataSpec.uri.host ?: throw DataSourceException(PlaybackException.ERROR_CODE_IO_UNSPECIFIED)
       val keyId = dataSpec.uri.pathSegments.singleOrNull() ?: throw DataSourceException(PlaybackException.ERROR_CODE_IO_UNSPECIFIED)
       cle = McKeyStore.obtenir(prayerId, keyId, ATTENTE_CLE_MS) ?: throw CleIndisponibleException()
       lecture = dataSpec.position.toInt()
-      transferStarted(dataSpec)
       return (16 - lecture).toLong()
     }
     surAmont = true
@@ -49,7 +46,6 @@ class McKeyDataSource(private val amont: DataSource) : BaseDataSource(false) {
     val n = minOf(length, octets.size - lecture)
     System.arraycopy(octets, lecture, buffer, offset, n)
     lecture += n
-    bytesTransferred(n)
     return n
   }
 
@@ -62,13 +58,12 @@ class McKeyDataSource(private val amont: DataSource) : BaseDataSource(false) {
     } else if (cle != null) {
       cle?.fill(0)
       cle = null
-      transferEnded()
     }
     uri = null
   }
 
+  // Seul le flux amont (manifeste, segments) est mesuré ; la clé en mémoire ne l'est pas.
   override fun addTransferListener(transferListener: TransferListener) {
-    super.addTransferListener(transferListener)
     amont.addTransferListener(transferListener)
   }
 
