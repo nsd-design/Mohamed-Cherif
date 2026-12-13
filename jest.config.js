@@ -25,7 +25,7 @@ module.exports = {
   ],
   coverageReporters: ['text-summary', 'lcov', 'json-summary'],
   projects: [
-    { ...commun, displayName: 'unit', testMatch: ['**/src/**/__tests__/**/*.test.{ts,tsx}'] },
+    { ...commun, displayName: 'unit', testMatch: ['**/src/**/__tests__/**/*.test.{ts,tsx}', '**/tests/screens/**/*.test.{ts,tsx}'] },
     { ...commun, displayName: 'security', testMatch: ['**/tests/security/**/*.test.{ts,tsx}'] },
   ],
 };

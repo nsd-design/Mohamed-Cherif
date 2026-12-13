@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -24,6 +24,8 @@ export default function OtpScreen() {
   const [code, setCode] = useState('');
   const [restant, setRestant] = useState(DELAI_RENVOI_SEC);
   const [enCours, setEnCours] = useState(false);
+  const [renvoiEnCours, setRenvoiEnCours] = useState(false);
+  const renvoiRef = useRef(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
@@ -64,8 +66,12 @@ export default function OtpScreen() {
   };
 
   const renvoyer = async () => {
+    // Garde synchrone : deux appuis rapprochés ne déclenchent qu'un seul SMS.
+    if (renvoiRef.current) return;
+    renvoiRef.current = true;
     setErreur(null);
     setInfo(null);
+    setRenvoiEnCours(true);
     try {
       await requestOtp(numeroComplet);
       setCode('');
@@ -73,6 +79,9 @@ export default function OtpScreen() {
       setRestant(DELAI_RENVOI_SEC);
     } catch (e) {
       setErreur(messageErreur(e instanceof ApiError ? e.code : null));
+    } finally {
+      renvoiRef.current = false;
+      setRenvoiEnCours(false);
     }
   };
 
@@ -117,15 +126,33 @@ export default function OtpScreen() {
           <Text style={{ fontFamily: fontFamily.extrabold, color: colors.primary }}>{`${minutes}:${secondes}`}</Text>
         </Text>
       ) : (
-        <Text
+        <Pressable
           onPress={renvoyer}
+          disabled={renvoiEnCours}
           accessibilityRole="button"
           accessibilityLabel={fr.auth.resendCode}
-          suppressHighlighting
-          style={{ textAlign: 'center', fontSize: 13, fontFamily: fontFamily.bold, color: colors.primary, marginTop: spacing.lg + 4, paddingVertical: spacing.s12 }}
+          accessibilityState={{ disabled: renvoiEnCours, busy: renvoiEnCours }}
+          hitSlop={spacing.sm}
+          style={({ pressed }) => ({
+            alignSelf: 'center',
+            minHeight: spacing.xxl,
+            justifyContent: 'center',
+            paddingHorizontal: spacing.md,
+            marginTop: spacing.s12,
+            opacity: renvoiEnCours ? 0.5 : pressed ? 0.7 : 1,
+          })}
         >
-          {fr.auth.resendCode}
-        </Text>
+          <Text
+            style={{
+              fontSize: 14,
+              fontFamily: fontFamily.extrabold,
+              color: colors.primary,
+              textDecorationLine: 'underline',
+            }}
+          >
+            {fr.auth.resendCode}
+          </Text>
+        </Pressable>
       )}
 
       <View style={{ marginTop: spacing.lg + 4 }}>
