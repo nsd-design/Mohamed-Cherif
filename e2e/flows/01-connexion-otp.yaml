@@ -9,8 +9,9 @@ tags: [auth]
     visible: "Recevoir le code"
     timeout: 60000
 - assertVisible: "+224"
-- tapOn: "620 12 34 56" # placeholder du champ numéro
-- inputText: "620123456"
+- tapOn: "623 00 01 02" # placeholder du champ numéro
+- inputText: "623000102"
+- assertVisible: "623 00 01 02"
 - hideKeyboard
 - tapOn: "Recevoir le code"
 - assertVisible: "Entrez le code"

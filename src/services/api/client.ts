@@ -11,8 +11,19 @@
  */
 import type { ProblemDetail } from '@/types/api';
 
-/** Base de l'API, fournie par l'environnement (jamais de secret en dur). */
-export const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
+/**
+ * Base de l'API, fournie par l'environnement (jamais de secret en dur).
+ * Le préfixe `/api/v1` est ajouté par `apiFetch` : s'il figure déjà dans la
+ * variable (`http://hote:8080/api/v1`), il est retiré pour éviter `/api/v1/api/v1`.
+ */
+export function normaliserBaseUrl(brute: string): string {
+  let base = brute.trim();
+  while (base.endsWith('/')) base = base.slice(0, -1);
+  if (base.endsWith('/api/v1')) base = base.slice(0, -'/api/v1'.length);
+  return base;
+}
+
+export const API_BASE_URL = normaliserBaseUrl(process.env.EXPO_PUBLIC_API_URL ?? '');
 
 /** Vrai si une API est configurée. Sinon, l'app tourne en mode maquette (dev uniquement). */
 export function isApiConfigured(): boolean {

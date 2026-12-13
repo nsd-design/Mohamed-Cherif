@@ -7,8 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/Avatar';
 import { ChevronDown } from '@/components/Icon';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { fr, messageErreur } from '@/i18n';
-import { ApiError } from '@/services/api/client';
+import { chiffresTelephoneGN, formatTelephoneGN, fr, messageErreur, TELEPHONE_GN_CHIFFRES } from '@/i18n';
+import { ApiError, isApiConfigured } from '@/services/api/client';
 import { requestOtp } from '@/services/auth/session';
 import { useTheme } from '@/theme';
 
@@ -96,8 +96,11 @@ export default function ConnexionScreen() {
 
           <TextInput
             value={numero}
-            onChangeText={(t) => setNumero(t.replace(/[^\d ]/g, ''))}
+            onChangeText={(t) => setNumero(formatTelephoneGN(t))}
             keyboardType="phone-pad"
+            maxLength={TELEPHONE_GN_CHIFFRES + 3}
+            textContentType="telephoneNumber"
+            autoComplete="tel"
             placeholder={fr.auth.phonePlaceholder}
             placeholderTextColor={colors.textFaint}
             accessibilityLabel={fr.auth.phoneLabel}
@@ -125,8 +128,17 @@ export default function ConnexionScreen() {
         ) : null}
 
         <View style={{ marginTop: spacing.lg + 4 }}>
-          <PrimaryButton label={fr.auth.receiveCode} onPress={envoyer} disabled={envoi || numero.trim().length < 6} />
+          <PrimaryButton
+            label={fr.auth.receiveCode}
+            onPress={envoyer}
+            disabled={envoi || chiffresTelephoneGN(numero).length !== TELEPHONE_GN_CHIFFRES}
+          />
         </View>
+        {__DEV__ && !isApiConfigured() ? (
+          <Text style={{ fontSize: 12, fontFamily: fontFamily.semibold, color: colors.danger, marginTop: spacing.s12, textAlign: 'center' }}>
+            {fr.auth.devMockMode}
+          </Text>
+        ) : null}
       </View>
 
       <View style={{ marginTop: 'auto', alignItems: 'center' }}>

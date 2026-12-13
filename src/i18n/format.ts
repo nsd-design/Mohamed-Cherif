@@ -29,6 +29,24 @@ export function formatDate(date: Date): string {
   return `${date.getDate()} ${MOIS[date.getMonth()]} ${date.getFullYear()}`;
 }
 
+/** Nombre de chiffres d'un numéro guinéen national (sans l'indicatif +224). */
+export const TELEPHONE_GN_CHIFFRES = 9;
+
+/** Ne garde que les chiffres du numéro national (indicatif 224 retiré s'il a été collé). */
+export function chiffresTelephoneGN(saisie: string): string {
+  let chiffres = saisie.replace(/\D/g, '');
+  if (chiffres.length > TELEPHONE_GN_CHIFFRES && chiffres.startsWith('224')) {
+    chiffres = chiffres.slice(3);
+  }
+  return chiffres.slice(0, TELEPHONE_GN_CHIFFRES);
+}
+
+/** Saisie → « 623 00 01 02 » (groupes 3-2-2-2), au fil de la frappe. */
+export function formatTelephoneGN(saisie: string): string {
+  const c = chiffresTelephoneGN(saisie);
+  return [c.slice(0, 3), c.slice(3, 5), c.slice(5, 7), c.slice(7, 9)].filter(Boolean).join(' ');
+}
+
 /** minutes → « 58 min » ou « 1 h 12 ». */
 export function formatDuree(minutes: number): string {
   if (minutes < 60) {

@@ -12,7 +12,9 @@ export const fr = {
     brandName: 'Mohamed Chérif',
     tagline: 'Les prêches du Cheick, partout avec vous',
     phoneLabel: 'Numéro de téléphone',
-    phonePlaceholder: '620 12 34 56',
+    phonePlaceholder: '623 00 01 02',
+    devMockMode:
+      'Mode maquette (développement) : EXPO_PUBLIC_API_URL n’est pas défini, aucune requête n’est envoyée au serveur.',
     dialCode: '+224',
     smsHint: 'Un code de vérification vous sera envoyé par SMS.',
     receiveCode: 'Recevoir le code',

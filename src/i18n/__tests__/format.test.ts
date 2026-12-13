@@ -1,4 +1,4 @@
-import { formatDate, formatDuree, formatGNF } from '@/i18n';
+import { chiffresTelephoneGN, formatDate, formatDuree, formatGNF, formatTelephoneGN, TELEPHONE_GN_CHIFFRES } from '@/i18n';
 
 const NNBSP = ' ';
 
@@ -37,5 +37,29 @@ describe('formatDuree', () => {
     [125, '2 h 05'],
   ])('%p min → %p', (minutes, attendu) => {
     expect(formatDuree(minutes)).toBe(attendu);
+  });
+});
+
+describe('formatTelephoneGN', () => {
+  it.each([
+    ['', ''],
+    ['6', '6'],
+    ['623', '623'],
+    ['6230', '623 0'],
+    ['62300', '623 00'],
+    ['6230001', '623 00 01'],
+    ['623000102', '623 00 01 02'],
+    ['6230001029999', '623 00 01 02'],
+    ['623 00 01 02', '623 00 01 02'],
+    ['623-00.01/02', '623 00 01 02'],
+    ['+224 623 00 01 02', '623 00 01 02'],
+    ['224623000102', '623 00 01 02'],
+  ])('%p → %p', (saisie, attendu) => {
+    expect(formatTelephoneGN(saisie)).toBe(attendu);
+  });
+
+  it('expose les 9 chiffres nationaux', () => {
+    expect(chiffresTelephoneGN('623 00 01 02')).toBe('623000102');
+    expect(chiffresTelephoneGN('623 00 01 02')).toHaveLength(TELEPHONE_GN_CHIFFRES);
   });
 });

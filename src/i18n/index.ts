@@ -1,3 +1,10 @@
 export { fr, type FrStrings } from './fr';
-export { formatGNF, formatDate, formatDuree } from './format';
+export {
+  chiffresTelephoneGN,
+  formatDate,
+  formatDuree,
+  formatGNF,
+  formatTelephoneGN,
+  TELEPHONE_GN_CHIFFRES,
+} from './format';
 export { erreursApi, erreurGenerique, messageErreur } from './errors';
