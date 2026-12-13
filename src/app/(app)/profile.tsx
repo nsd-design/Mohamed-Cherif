@@ -8,7 +8,7 @@ import { Avatar } from '@/components/Avatar';
 import { ChevronRight, Contrast, Download, Heart, Help } from '@/components/Icon';
 import { SubscriptionCard } from '@/components/SubscriptionCard';
 import { formatDate, fr } from '@/i18n';
-import { clearTokens } from '@/services/auth/session';
+import { logout } from '@/services/auth/session';
 import { useTheme } from '@/theme';
 
 export default function ProfileScreen() {
@@ -24,7 +24,8 @@ export default function ProfileScreen() {
   ];
 
   const seDeconnecter = async () => {
-    await clearTokens();
+    // Révocation serveur du refresh puis purge locale, même en cas d'échec réseau.
+    await logout();
     router.replace('/(auth)/connexion');
   };
 

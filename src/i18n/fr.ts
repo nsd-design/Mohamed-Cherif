@@ -22,6 +22,8 @@ export const fr = {
     otpTitle: 'Entrez le code',
     otpSubtitlePrefix: 'Code à 4 chiffres envoyé au ',
     resendPrefix: 'Renvoyer le code dans ',
+    resendCode: 'Renvoyer le code',
+    codeResent: 'Un nouveau code vous a été envoyé.',
     verify: 'Vérifier',
     wrongNumber: 'Mauvais numéro ?',
     edit: 'Modifier',

@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/Avatar';
 import { ChevronDown } from '@/components/Icon';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { fr } from '@/i18n';
+import { fr, messageErreur } from '@/i18n';
+import { ApiError } from '@/services/api/client';
 import { requestOtp } from '@/services/auth/session';
 import { useTheme } from '@/theme';
 
@@ -15,12 +16,25 @@ export default function ConnexionScreen() {
   const { colors, radii, typography, fontFamily, spacing, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const [numero, setNumero] = useState('');
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
 
   const numeroComplet = `${fr.auth.dialCode} ${numero}`;
 
+  // `otp/request` est neutre : on passe toujours à la saisie du code, sauf
+  // `validation` (400), `rate-limited` (429), `external-dependency` (502) ou
+  // absence de réseau, où aucun code n'a pu partir.
   const envoyer = async () => {
-    await requestOtp(numeroComplet);
-    router.push({ pathname: '/(auth)/otp', params: { numero } });
+    setErreur(null);
+    setEnvoi(true);
+    try {
+      await requestOtp(numeroComplet);
+      router.push({ pathname: '/(auth)/otp', params: { numero } });
+    } catch (e) {
+      setErreur(messageErreur(e instanceof ApiError ? e.code : null));
+    } finally {
+      setEnvoi(false);
+    }
   };
 
   return (
@@ -104,9 +118,14 @@ export default function ConnexionScreen() {
         <Text style={{ fontSize: 12, fontFamily: fontFamily.semibold, color: colors.textMuted, marginTop: spacing.s10 }}>
           {fr.auth.smsHint}
         </Text>
+        {erreur ? (
+          <Text accessibilityLiveRegion="polite" style={{ fontSize: 13, fontFamily: fontFamily.semibold, color: colors.danger, marginTop: spacing.s10 }}>
+            {erreur}
+          </Text>
+        ) : null}
 
         <View style={{ marginTop: spacing.lg + 4 }}>
-          <PrimaryButton label={fr.auth.receiveCode} onPress={envoyer} disabled={numero.trim().length < 6} />
+          <PrimaryButton label={fr.auth.receiveCode} onPress={envoyer} disabled={envoi || numero.trim().length < 6} />
         </View>
       </View>
 

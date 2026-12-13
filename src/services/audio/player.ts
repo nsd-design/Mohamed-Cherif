@@ -2,11 +2,13 @@ import type { Preche } from '@/types';
 
 /**
  * Service audio unique — STUB. Intégration réelle : skill `audio-player`
- * (react-native-track-player) couplée au CDM DRM (skill `drm-offline`).
+ * (react-native-track-player) couplée à la lecture HLS AES-128 (skill
+ * `drm-offline`, `services/content/`).
  *
  * Sécurité (CLAUDE.md §8) :
- *  - AUCUN fichier audio déchiffré n'est écrit sur le disque : la lecture se
- *    fait à la volée par le CDM matériel (Widevine / FairPlay).
+ *  - AUCUN fichier audio déchiffré n'est écrit sur le disque : les segments
+ *    HLS restent chiffrés et sont déchiffrés à la volée par le lecteur, avec la
+ *    clé fournie par le chargeur `mckey://` (`resolveContentKey`).
  *  - Toute l'audio passe par CE service unique (arrière-plan, écran verrouillé,
  *    reprise de position par prêche, ±15 s, vitesse).
  */

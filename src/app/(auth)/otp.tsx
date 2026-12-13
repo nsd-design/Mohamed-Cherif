@@ -8,18 +8,24 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { OtpInput } from '@/components/OtpInput';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useSecureScreen } from '@/hooks/useSecureScreen';
-import { fr } from '@/i18n';
-import { verifyOtp } from '@/services/auth/session';
+import { fr, messageErreur } from '@/i18n';
+import { ApiError } from '@/services/api/client';
+import { requestOtp, verifyOtp } from '@/services/auth/session';
 import { useTheme } from '@/theme';
 
+// L'écran reste à 4 chiffres, même si le serveur en accepte de 4 à 6.
 const CODE_LENGTH = 4;
+const DELAI_RENVOI_SEC = 42;
 
 export default function OtpScreen() {
   const { colors, typography, fontFamily, spacing, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const { numero } = useLocalSearchParams<{ numero?: string }>();
   const [code, setCode] = useState('');
-  const [restant, setRestant] = useState(42);
+  const [restant, setRestant] = useState(DELAI_RENVOI_SEC);
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
 
   // Écran sensible : blocage capture d'écran (CLAUDE.md §8).
   useSecureScreen();
@@ -35,9 +41,39 @@ export default function OtpScreen() {
   const secondes = (restant % 60).toString().padStart(2, '0');
 
   const verifier = async () => {
-    // Ne jamais journaliser le code OTP (CLAUDE.md §8).
-    await verifyOtp(numeroComplet, code);
-    router.replace('/(app)/prayers');
+    // Ne jamais journaliser le code OTP (CLAUDE.md §9).
+    setErreur(null);
+    setInfo(null);
+    setEnCours(true);
+    try {
+      await verifyOtp(numeroComplet, code);
+      router.replace('/(app)/prayers');
+    } catch (e) {
+      const codeErreur = e instanceof ApiError ? e.code : null;
+      setErreur(messageErreur(codeErreur));
+      // `invalid-code` : code faux, expiré ou essais épuisés → on vide la saisie
+      // et on invite à redemander un code. `external-dependency` (SMS
+      // indisponible) ou réseau : la saisie est conservée pour réessayer.
+      if (codeErreur === 'invalid-code') {
+        setCode('');
+        setRestant(0);
+      }
+    } finally {
+      setEnCours(false);
+    }
+  };
+
+  const renvoyer = async () => {
+    setErreur(null);
+    setInfo(null);
+    try {
+      await requestOtp(numeroComplet);
+      setCode('');
+      setInfo(fr.auth.codeResent);
+      setRestant(DELAI_RENVOI_SEC);
+    } catch (e) {
+      setErreur(messageErreur(e instanceof ApiError ? e.code : null));
+    }
   };
 
   return (
@@ -66,13 +102,34 @@ export default function OtpScreen() {
         <OtpInput length={CODE_LENGTH} value={code} onChange={setCode} />
       </View>
 
-      <Text style={{ textAlign: 'center', fontSize: 13, fontFamily: fontFamily.semibold, color: colors.textMuted, marginTop: spacing.lg + 4 }}>
-        {fr.auth.resendPrefix}
-        <Text style={{ fontFamily: fontFamily.extrabold, color: colors.primary }}>{`${minutes}:${secondes}`}</Text>
-      </Text>
+      {erreur || info ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ textAlign: 'center', fontSize: 13, fontFamily: fontFamily.semibold, color: erreur ? colors.danger : colors.textMuted, marginTop: spacing.lg }}
+        >
+          {erreur ?? info}
+        </Text>
+      ) : null}
+
+      {restant > 0 ? (
+        <Text style={{ textAlign: 'center', fontSize: 13, fontFamily: fontFamily.semibold, color: colors.textMuted, marginTop: spacing.lg + 4 }}>
+          {fr.auth.resendPrefix}
+          <Text style={{ fontFamily: fontFamily.extrabold, color: colors.primary }}>{`${minutes}:${secondes}`}</Text>
+        </Text>
+      ) : (
+        <Text
+          onPress={renvoyer}
+          accessibilityRole="button"
+          accessibilityLabel={fr.auth.resendCode}
+          suppressHighlighting
+          style={{ textAlign: 'center', fontSize: 13, fontFamily: fontFamily.bold, color: colors.primary, marginTop: spacing.lg + 4, paddingVertical: spacing.s12 }}
+        >
+          {fr.auth.resendCode}
+        </Text>
+      )}
 
       <View style={{ marginTop: spacing.lg + 4 }}>
-        <PrimaryButton label={fr.auth.verify} onPress={verifier} disabled={code.length < CODE_LENGTH} />
+        <PrimaryButton label={fr.auth.verify} onPress={verifier} disabled={enCours || code.length < CODE_LENGTH} />
       </View>
 
       <View style={{ marginTop: 'auto', alignItems: 'center' }}>
