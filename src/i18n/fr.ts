@@ -43,6 +43,8 @@ export const fr = {
     retry: 'Réessayer',
     premium: 'Réservé aux abonnés',
     downloadedA11y: 'téléchargé',
+    downloadRetry: 'Échec du téléchargement, réessayer',
+    playA11yPrefix: 'Écouter ',
     clearSearch: 'Effacer la recherche',
   },
   player: {
