@@ -4,7 +4,7 @@ import { ETAT_INITIAL, useLecteur } from '@/stores/lecteur';
 import type { Preche } from '@/types';
 
 import McPlayerBrut from '../../../../modules/mc-player';
-import { arreter, basculerLecture, initialiserLecteur, jouer, vitesseSuivante } from '../player';
+import { arreter, basculerLecture, initialiserLecteur, jouer, precedent, suivant, vitesseSuivante } from '../player';
 
 type Mock = jest.Mock & ((...a: unknown[]) => unknown);
 const McPlayer = McPlayerBrut as unknown as Record<string, Mock> & { __emettre: (n: string, e: unknown) => void };
@@ -128,5 +128,53 @@ describe('service audio', () => {
     await arreter();
     expect(McPlayer.effacerCles).toHaveBeenCalled();
     expect(useLecteur.getState().preche).toBeNull();
+  });
+});
+
+describe('file de lecture : précédent / suivant', () => {
+  const P2: Preche = { ...PRECHE, id: 'p2', titre: 'La gratitude' };
+  const P3: Preche = { ...PRECHE, id: 'p3', titre: 'Le pardon' };
+  const FILE = [PRECHE, P2, P3];
+
+  beforeEach(() => {
+    routes({
+      '/stream': () => reponse(200, { manifestUrl: MANIFESTE, keyId: 'k1', encrypted: true }),
+      '/key': () => reponse(200, { keyId: 'k1', key: CLE_B64, revalidateBy: null }),
+    });
+  });
+
+  const charge = () => McPlayer.charger.mock.calls.map(([o]) => (o as { prayerId: string }).prayerId);
+
+  it('suivant joue le prêche suivant de la liste d’origine', async () => {
+    await jouer(P2, { file: FILE });
+    await suivant();
+    expect(charge()).toEqual(['p2', 'p3']);
+    expect(useLecteur.getState().preche?.id).toBe('p3');
+  });
+
+  it('suivant est sans effet en fin de file', async () => {
+    await jouer(P3, { file: FILE });
+    await suivant();
+    expect(charge()).toEqual(['p3']);
+  });
+
+  it('précédent en début de prêche joue le prêche précédent', async () => {
+    await jouer(P2, { file: FILE, positionSec: 0 });
+    await precedent();
+    expect(charge()).toEqual(['p2', 'p1']);
+  });
+
+  it('précédent après quelques secondes revient au début du prêche courant', async () => {
+    await jouer(P2, { file: FILE, positionSec: 0 });
+    useLecteur.setState({ positionSec: 42, statut: 'lecture' });
+    await precedent();
+    expect(McPlayer.allerA).toHaveBeenCalledWith(0);
+    expect(charge()).toEqual(['p2']);
+  });
+
+  it('arrêter vide la file', async () => {
+    await jouer(P2, { file: FILE });
+    await arreter();
+    expect(useLecteur.getState().file).toEqual([]);
   });
 });

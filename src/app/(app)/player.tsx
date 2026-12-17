@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Check, ChevronDown, Download, Heart, Pause, PlayLarge, SkipBack15, SkipForward15 } from '@/components/Icon';
+import { Check, ChevronDown, Download, Heart, NextTrack, Pause, PlayLarge, PrevTrack, SkipBack15, SkipForward15 } from '@/components/Icon';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useBasculerFavori, usePreche } from '@/hooks/useCatalogue';
 import { useSecureScreen } from '@/hooks/useSecureScreen';
@@ -14,11 +14,13 @@ import {
   allerA,
   basculerLecture,
   definirVitesse,
+  precedent,
   SAUT_SEC,
   sauter,
+  suivant,
   vitesseSuivante,
 } from '@/services/audio/player';
-import { useLecteur } from '@/stores/lecteur';
+import { aSuivant, useLecteur } from '@/stores/lecteur';
 import { useTelechargements } from '@/stores/telechargements';
 import { useTheme } from '@/theme';
 import { cheickPhoto } from '@/theme/brand';
@@ -41,6 +43,7 @@ export default function PlayerScreen() {
   const dureeSec = useLecteur((s) => s.dureeSec);
   const vitesse = useLecteur((s) => s.vitesse);
   const erreur = useLecteur((s) => s.erreur);
+  const suivantDisponible = useLecteur(aSuivant);
 
   const detail = usePreche(preche?.id);
   const favori = detail.data?.favori ?? preche?.favori ?? false;
@@ -155,7 +158,7 @@ export default function PlayerScreen() {
         </Text>
       </View>
 
-      {/* Rangée secondaire : téléchargement, vitesse, favori */}
+      {/* Rangée secondaire (DESIGN-SYSTEM.md) : téléchargement, vitesse, ±15 s, favori */}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.s14, paddingHorizontal: 4 }}>
         <Pressable
           onPress={actionTelechargement}
@@ -181,6 +184,12 @@ export default function PlayerScreen() {
           style={{ borderWidth: 1.5, borderColor: colors.text, borderRadius: 8, paddingVertical: 2, paddingHorizontal: 7 }}
         >
           <Text style={{ fontSize: 12, fontFamily: fontFamily.extrabold, color: colors.text }}>{vitesse}×</Text>
+        </Pressable>
+        <Pressable onPress={() => void sauter(-SAUT_SEC)} hitSlop={12} accessibilityRole="button" accessibilityLabel={fr.player.back15}>
+          <SkipBack15 size={22} color={colors.text} />
+        </Pressable>
+        <Pressable onPress={() => void sauter(SAUT_SEC)} hitSlop={12} accessibilityRole="button" accessibilityLabel={fr.player.forward15}>
+          <SkipForward15 size={22} color={colors.text} />
         </Pressable>
         <Pressable
           onPress={() => basculerFavori.mutate({ id: preche.id, favori: !favori })}
@@ -246,7 +255,7 @@ export default function PlayerScreen() {
         </Text>
       ) : null}
 
-      {/* Contrôles principaux : ±15 s (pas d'aléatoire ni de répétition) */}
+      {/* Contrôles principaux : précédent, lecture, suivant (pas d'aléatoire ni de répétition) */}
       {abonnementRequis ? (
         <View style={{ marginTop: 'auto', gap: spacing.md }}>
           <Text style={{ fontSize: 13, fontFamily: fontFamily.semibold, color: colors.textMuted, textAlign: 'center' }}>
@@ -256,8 +265,8 @@ export default function PlayerScreen() {
         </View>
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 36, marginTop: 'auto', paddingBottom: spacing.s10 }}>
-          <Pressable onPress={() => void sauter(-SAUT_SEC)} hitSlop={12} accessibilityRole="button" accessibilityLabel={fr.player.back15}>
-            <SkipBack15 size={34} color={colors.text} />
+          <Pressable onPress={() => void precedent()} hitSlop={12} accessibilityRole="button" accessibilityLabel={fr.player.previous}>
+            <PrevTrack size={34} color={colors.text} />
           </Pressable>
           <Pressable
             onPress={() => void basculerLecture()}
@@ -278,8 +287,16 @@ export default function PlayerScreen() {
           >
             {enLecture ? <Pause size={26} color={colors.onPrimary} /> : <PlayLarge size={30} color={colors.onPrimary} />}
           </Pressable>
-          <Pressable onPress={() => void sauter(SAUT_SEC)} hitSlop={12} accessibilityRole="button" accessibilityLabel={fr.player.forward15}>
-            <SkipForward15 size={34} color={colors.text} />
+          <Pressable
+            onPress={() => void suivant()}
+            disabled={!suivantDisponible}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={fr.player.next}
+            accessibilityState={{ disabled: !suivantDisponible }}
+            style={{ opacity: suivantDisponible ? 1 : 0.4 }}
+          >
+            <NextTrack size={34} color={colors.text} />
           </Pressable>
         </View>
       )}

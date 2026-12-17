@@ -14,6 +14,8 @@ export type EtatLecteur = {
   vitesse: VitesseLecture;
   /** Code d'erreur traduisible via `messageErreur()` (jamais un texte serveur). */
   erreur: string | null;
+  /** File de lecture : la liste d'où le prêche a été lancé (précédent / suivant). */
+  file: Preche[];
 };
 
 export const ETAT_INITIAL: EtatLecteur = {
@@ -23,6 +25,18 @@ export const ETAT_INITIAL: EtatLecteur = {
   dureeSec: 0,
   vitesse: 1,
   erreur: null,
+  file: [],
 };
 
 export const useLecteur = create<EtatLecteur>(() => ({ ...ETAT_INITIAL }));
+
+/** Position du prêche courant dans la file (-1 s'il n'y figure pas). */
+export function indexDansFile(e: Pick<EtatLecteur, 'preche' | 'file'>): number {
+  return e.preche ? e.file.findIndex((p) => p.id === e.preche?.id) : -1;
+}
+
+/** Vrai s'il existe un prêche après le courant dans la file. */
+export function aSuivant(e: Pick<EtatLecteur, 'preche' | 'file'>): boolean {
+  const i = indexDansFile(e);
+  return i >= 0 && i < e.file.length - 1;
+}

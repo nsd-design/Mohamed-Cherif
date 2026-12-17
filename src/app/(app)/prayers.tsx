@@ -58,7 +58,8 @@ export default function PrayersScreen() {
   const erreur = !local && requete.isError ? (requete.error instanceof ApiError ? requete.error.code : null) : undefined;
 
   const ouvrir = (preche: Preche) => {
-    void jouer(preche);
+    // La liste affichée (filtre et recherche compris) devient la file précédent / suivant.
+    void jouer(preche, { file: preches });
     router.push('/(app)/player');
   };
 
