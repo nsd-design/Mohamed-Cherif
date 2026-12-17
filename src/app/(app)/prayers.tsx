@@ -42,6 +42,8 @@ export default function PrayersScreen() {
   const local = filtre === 'telecharges';
   const requete = usePreches(filtre === 'favoris' ? 'favorites' : 'all', recherche, !local);
   const parId = useTelechargements((s) => s.parId);
+  const lancerTelechargement = useTelechargements((s) => s.lancer);
+  const annulerTelechargement = useTelechargements((s) => s.annuler);
   const lecteurActif = useLecteur((s) => s.preche !== null);
 
   // « Téléchargés » est un filtre client (API-MOBILE.md §5.3) : lisible hors ligne.
@@ -58,6 +60,15 @@ export default function PrayersScreen() {
   const ouvrir = (preche: Preche) => {
     void jouer(preche);
     router.push('/(app)/player');
+  };
+
+  // Même règle que l'écran Lecture : le serveur décide (`autorise`), l'app applique.
+  const basculerTelechargement = (preche: Preche) => {
+    const etat = parId[preche.id];
+    if (etat?.statut === 'en-cours') annulerTelechargement(preche.id);
+    else if (!etat || etat.statut === 'erreur') {
+      if (preche.autorise) void lancerTelechargement(preche);
+    }
   };
 
   const messageVide = local ? fr.prayers.emptyDownloaded : recherche ? fr.prayers.emptySearch : fr.prayers.empty;
@@ -155,17 +166,15 @@ export default function PrayersScreen() {
           style={{ flex: 1 }}
           data={preches}
           keyExtractor={(p) => p.id}
-          renderItem={({ item }) => {
-            const etat = parId[item.id];
-            return (
-              <PrecheRow
-                preche={item}
-                telecharge={etat?.statut === 'termine'}
-                progression={etat?.statut === 'en-cours' ? etat.progression : null}
-                onPress={() => ouvrir(item)}
-              />
-            );
-          }}
+          extraData={parId}
+          renderItem={({ item }) => (
+            <PrecheRow
+              preche={item}
+              telechargement={parId[item.id]}
+              onPress={() => ouvrir(item)}
+              onTelechargement={() => basculerTelechargement(item)}
+            />
+          )}
           contentContainerStyle={{ paddingHorizontal: spacing.screen, paddingTop: spacing.xs + 2, paddingBottom: spacing.md }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
