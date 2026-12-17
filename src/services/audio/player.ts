@@ -7,7 +7,7 @@ import { getStream, resolveContentKey } from '@/services/content/contentKey';
 import { manifesteLocal } from '@/services/content/downloads';
 import { codeErreur, versBase64 } from '@/services/content/erreurs';
 import { KEY_URI_SCHEME } from '@/services/content/keyUri';
-import { ETAT_INITIAL, useLecteur, type VitesseLecture } from '@/stores/lecteur';
+import { ETAT_INITIAL, indexDansFile, useLecteur, type VitesseLecture } from '@/stores/lecteur';
 import type { Preche } from '@/types';
 
 import { memoriserPosition, positionLocale } from './positions';
@@ -25,6 +25,8 @@ import { memoriserPosition, positionLocale } from './positions';
 export type { VitesseLecture };
 export const VITESSES: VitesseLecture[] = [1, 1.25, 1.5, 2];
 export const SAUT_SEC = 15;
+/** Au-delà, « précédent » revient au début du prêche courant plutôt qu'au prêche d'avant. */
+export const SEUIL_REDEMARRAGE_SEC = 5;
 
 const SYNCHRO_MS = 15_000;
 
@@ -120,9 +122,10 @@ async function positionDeReprise(preche: Preche): Promise<number> {
 
 export async function jouer(
   preche: Preche,
-  options: { positionSec?: number; relance?: boolean } = {},
+  options: { positionSec?: number; relance?: boolean; file?: Preche[] } = {},
 ): Promise<void> {
   if (!options.relance) relanceEffectuee = false;
+  if (options.file) maj({ file: options.file });
   const precedent = etat().preche;
   if (precedent && precedent.id !== preche.id) synchroniser(true);
 
@@ -169,6 +172,30 @@ export async function sauter(deltaSec: number): Promise<void> {
   await McPlayer.sauter(deltaSec);
 }
 
+/**
+ * Prêche précédent de la file ; si la lecture a dépassé quelques secondes (ou
+ * s'il n'y a pas de précédent), revient au début du prêche courant.
+ */
+export async function precedent(): Promise<void> {
+  const e = etat();
+  if (!e.preche) return;
+  const i = indexDansFile(e);
+  if (e.positionSec > SEUIL_REDEMARRAGE_SEC || i <= 0) {
+    if (e.statut === 'erreur' || e.statut === 'fin') await jouer(e.preche, { positionSec: 0 });
+    else await McPlayer.allerA(0);
+    return;
+  }
+  await jouer(e.file[i - 1]);
+}
+
+/** Prêche suivant de la file (sans effet en fin de file). */
+export async function suivant(): Promise<void> {
+  const e = etat();
+  const i = indexDansFile(e);
+  if (i < 0 || i >= e.file.length - 1) return;
+  await jouer(e.file[i + 1]);
+}
+
 export async function allerA(positionSec: number): Promise<void> {
   await McPlayer.allerA(positionSec);
 }
@@ -187,5 +214,5 @@ export async function arreter(): Promise<void> {
   synchroniser(true);
   await McPlayer.arreter();
   McPlayer.effacerCles();
-  useLecteur.setState({ ...ETAT_INITIAL, vitesse: etat().vitesse });
+  useLecteur.setState({ ...ETAT_INITIAL, vitesse: etat().vitesse, file: [] });
 }

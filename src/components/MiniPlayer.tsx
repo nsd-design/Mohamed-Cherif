@@ -3,12 +3,12 @@ import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { fr } from '@/i18n';
-import { basculerLecture, SAUT_SEC, sauter } from '@/services/audio/player';
-import { useLecteur } from '@/stores/lecteur';
+import { basculerLecture, suivant } from '@/services/audio/player';
+import { aSuivant, useLecteur } from '@/stores/lecteur';
 import { darkColors, lightColors, useTheme, whiteOverlays } from '@/theme';
 import { cheickPhoto } from '@/theme/brand';
 
-import { Pause, PlayLarge, SkipForward15 } from './Icon';
+import { NextTrack, Pause, PlayLarge } from './Icon';
 
 type Props = {
   onPress?: () => void;
@@ -24,6 +24,7 @@ export function MiniPlayer({ onPress }: Props) {
   const statut = useLecteur((s) => s.statut);
   const positionSec = useLecteur((s) => s.positionSec);
   const dureeSec = useLecteur((s) => s.dureeSec);
+  const suivantDisponible = useLecteur(aSuivant);
 
   if (!preche) return null;
 
@@ -79,13 +80,17 @@ export function MiniPlayer({ onPress }: Props) {
       >
         {enLecture ? <Pause size={22} color={lightColors.onPrimary} /> : <PlayLarge size={22} color={lightColors.onPrimary} />}
       </Pressable>
+      {/* DESIGN-SYSTEM.md : mini-lecteur = pause + suivant. */}
       <Pressable
-        onPress={() => void sauter(SAUT_SEC)}
+        onPress={() => void suivant()}
+        disabled={!suivantDisponible}
         hitSlop={12}
         accessibilityRole="button"
-        accessibilityLabel={fr.player.forward15}
+        accessibilityLabel={fr.player.next}
+        accessibilityState={{ disabled: !suivantDisponible }}
+        style={{ opacity: suivantDisponible ? 1 : 0.4 }}
       >
-        <SkipForward15 size={22} color={lightColors.onPrimary} />
+        <NextTrack size={22} color={lightColors.onPrimary} />
       </Pressable>
     </Pressable>
   );
